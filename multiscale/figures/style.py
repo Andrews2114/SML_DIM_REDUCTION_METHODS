@@ -20,22 +20,31 @@ MUTED = "#5b6579"
 GRID = "#e3e3e3"
 
 _LM_PATH = "/usr/share/texmf/fonts/opentype/public/lm/lmroman10-regular.otf"
+# searched in this order; ~/.fonts holds a user copy on machines without TeX fonts
+_LM_CANDIDATES = [_LM_PATH,
+                  os.path.expanduser("~/.fonts/lmroman10-regular.otf"),
+                  os.path.expanduser("~/.local/share/fonts/lmroman10-regular.otf")]
 
 
 def _serif_family():
-    if os.path.exists(_LM_PATH):
-        lm_dir = os.path.dirname(_LM_PATH)
-        for f in os.listdir(lm_dir):
-            if f.startswith("lmroman10-") and f.endswith(".otf"):
-                font_manager.fontManager.addfont(os.path.join(lm_dir, f))
-        return font_manager.FontProperties(fname=_LM_PATH).get_name()
+    for path in _LM_CANDIDATES:
+        if os.path.exists(path):
+            lm_dir = os.path.dirname(path)
+            for f in os.listdir(lm_dir):
+                if f.startswith("lmroman10-") and f.endswith(".otf"):
+                    font_manager.fontManager.addfont(os.path.join(lm_dir, f))
+            return font_manager.FontProperties(fname=path).get_name()
     names = {f.name for f in font_manager.fontManager.ttflist}
     return "Latin Modern Roman" if "Latin Modern Roman" in names else "DejaVu Serif"
 
 
+FAMILY = None   # set by apply(): the serif family actually used
+
+
 def apply():
     """Apply the shared rcParams."""
-    family = _serif_family()
+    global FAMILY
+    family = FAMILY = _serif_family()
     plt.rcParams.update({
         "font.family": "serif",
         "font.serif": [family, "DejaVu Serif"],

@@ -1,0 +1,255 @@
+{
+ "data_params": {
+  "dim": 50,
+  "n_sub": 150,
+  "n_tiny": 8,
+  "d_parent": 20.0,
+  "d_sub": 6.0,
+  "d_tiny": 6.0,
+  "sd_sub": 1.0,
+  "sd_tiny": 0.3,
+  "seed": 0
+ },
+ "openTSNE": "1.0.4",
+ "tsne": "openTSNE defaults, random_state=seed",
+ "K_small": 10,
+ "K_large": 300,
+ "initialization": "random",
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "n_jobs": 1,
+ "metric_definitions": {
+  "tiny_purity": "mean over tiny points of the fraction of their 5 nearest map neighbours in the same tiny cluster",
+  "parent_purity": "mean over non-tiny points of the fraction of their 15 nearest map neighbours with the same parent",
+  "subcluster_mixing": "fraction of the 6 subcluster centroids whose nearest other centroid has the same parent",
+  "gap_ratio": "per tiny cluster: median over its points of the distance to the nearest non-tiny point / median nearest-neighbour distance among non-tiny points"
+ },
+ "shown_seed": 0,
+ "seed_rule": "lowest small-K subcluster mixing among seeds with small-K tiny purity >= 0.8",
+ "shown": {
+  "small": {
+   "tiny_purity": 0.98125,
+   "parent_purity": 1.0,
+   "subcluster_mixing": 0.3333333333333333,
+   "gap_ratio": [
+    2.1316971039725936,
+    1.9968177392288518,
+    2.279590786904054,
+    2.088759749683409
+   ],
+   "gap_ratio_mean": 2.124216344947227
+  },
+  "large": {
+   "tiny_purity": 0.6375,
+   "parent_purity": 1.0,
+   "subcluster_mixing": 1.0,
+   "gap_ratio": [
+    0.9738122015352134,
+    0.5869786579736259,
+    0.7669689084556455,
+    2.2992749294835333
+   ],
+   "gap_ratio_mean": 1.1567586743620044
+  }
+ },
+ "checks_on_shown_seed": {
+  "small_tiny_purity>=0.8": true,
+  "small_mixing<=4/6": true,
+  "small_mean_gap>=2 (guide)": true,
+  "large_parent_purity>=0.98": true,
+  "large_mixing==6/6": true,
+  "large_mean_gap<=1.5 (guide)": true
+ },
+ "checks_per_seed": {
+  "0": {
+   "small_tiny_purity>=0.8": true,
+   "small_mixing<=4/6": true,
+   "small_mean_gap>=2 (guide)": true,
+   "large_parent_purity>=0.98": true,
+   "large_mixing==6/6": true,
+   "large_mean_gap<=1.5 (guide)": true
+  },
+  "1": {
+   "small_tiny_purity>=0.8": true,
+   "small_mixing<=4/6": true,
+   "small_mean_gap>=2 (guide)": true,
+   "large_parent_purity>=0.98": true,
+   "large_mixing==6/6": true,
+   "large_mean_gap<=1.5 (guide)": true
+  },
+  "2": {
+   "small_tiny_purity>=0.8": true,
+   "small_mixing<=4/6": false,
+   "small_mean_gap>=2 (guide)": true,
+   "large_parent_purity>=0.98": true,
+   "large_mixing==6/6": true,
+   "large_mean_gap<=1.5 (guide)": true
+  },
+  "3": {
+   "small_tiny_purity>=0.8": true,
+   "small_mixing<=4/6": true,
+   "small_mean_gap>=2 (guide)": true,
+   "large_parent_purity>=0.98": true,
+   "large_mixing==6/6": true,
+   "large_mean_gap<=1.5 (guide)": true
+  },
+  "4": {
+   "small_tiny_purity>=0.8": true,
+   "small_mixing<=4/6": true,
+   "small_mean_gap>=2 (guide)": true,
+   "large_parent_purity>=0.98": true,
+   "large_mixing==6/6": true,
+   "large_mean_gap<=1.5 (guide)": true
+  }
+ },
+ "per_seed": {
+  "0": {
+   "small": {
+    "tiny_purity": 0.98125,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 0.3333333333333333,
+    "gap_ratio": [
+     2.1316971039725936,
+     1.9968177392288518,
+     2.279590786904054,
+     2.088759749683409
+    ],
+    "gap_ratio_mean": 2.124216344947227
+   },
+   "large": {
+    "tiny_purity": 0.6375,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 1.0,
+    "gap_ratio": [
+     0.9738122015352134,
+     0.5869786579736259,
+     0.7669689084556455,
+     2.2992749294835333
+    ],
+    "gap_ratio_mean": 1.1567586743620044
+   }
+  },
+  "1": {
+   "small": {
+    "tiny_purity": 0.99375,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 0.3333333333333333,
+    "gap_ratio": [
+     2.098408716979564,
+     1.8210358262372484,
+     2.235869187296897,
+     2.0611073448499226
+    ],
+    "gap_ratio_mean": 2.054105268840908
+   },
+   "large": {
+    "tiny_purity": 0.60625,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 1.0,
+    "gap_ratio": [
+     0.9944899795298192,
+     0.668366135397969,
+     0.7714282055766324,
+     2.285059122279203
+    ],
+    "gap_ratio_mean": 1.1798358606959058
+   }
+  },
+  "2": {
+   "small": {
+    "tiny_purity": 0.975,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 0.8333333333333334,
+    "gap_ratio": [
+     2.0934169076076765,
+     1.834989301182172,
+     2.2067306545693683,
+     1.911120746695173
+    ],
+    "gap_ratio_mean": 2.0115644025135975
+   },
+   "large": {
+    "tiny_purity": 0.60625,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 1.0,
+    "gap_ratio": [
+     1.087458526739674,
+     0.7393271618805669,
+     0.5501691042599955,
+     1.9562043282553907
+    ],
+    "gap_ratio_mean": 1.0832897802839068
+   }
+  },
+  "3": {
+   "small": {
+    "tiny_purity": 0.98125,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 0.6666666666666666,
+    "gap_ratio": [
+     2.313624846129069,
+     1.8613438817246868,
+     2.3174828528727422,
+     1.9721882235879196
+    ],
+    "gap_ratio_mean": 2.1161599510786044
+   },
+   "large": {
+    "tiny_purity": 0.6125,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 1.0,
+    "gap_ratio": [
+     1.0007466996385268,
+     0.6298983639783394,
+     1.1633709843109323,
+     2.2577344856486192
+    ],
+    "gap_ratio_mean": 1.2629376333941045
+   }
+  },
+  "4": {
+   "small": {
+    "tiny_purity": 0.975,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 0.5,
+    "gap_ratio": [
+     2.1671797446314005,
+     1.820405283199143,
+     2.2747126135500304,
+     1.8923942403225065
+    ],
+    "gap_ratio_mean": 2.03867297042577
+   },
+   "large": {
+    "tiny_purity": 0.6125,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 1.0,
+    "gap_ratio": [
+     0.9816536018659936,
+     0.5750720997220534,
+     0.7136489902429066,
+     2.2268651397695
+    ],
+    "gap_ratio_mean": 1.1243099579001135
+   }
+  }
+ },
+ "small_pca_init_seed0": {
+  "tiny_purity": 0.99375,
+  "parent_purity": 1.0,
+  "subcluster_mixing": 0.5,
+  "gap_ratio": [
+   2.1142316024188075,
+   1.9026636206922984,
+   2.2308748456541703,
+   1.921168780684838
+  ],
+  "gap_ratio_mean": 2.0422347123625286
+ },
+ "history": "earlier tuning (d_tiny in {8, 10, 12}, K_small in {10, 15}, K_large in {150, 200, 300}) is logged in fig01_tuning.json; final values d_tiny = 6, K_small = 10, K_large = 300 were set directly, without further tuning."
+}
