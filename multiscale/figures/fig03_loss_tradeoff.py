@@ -17,6 +17,7 @@ Run from the repository root:
 """
 
 import numpy as np
+from matplotlib.text import Text
 
 from multiscale.affinity import perplexity_affinities
 from multiscale.figures import fig02_multiscale as f2
@@ -61,7 +62,7 @@ def compute_losses(X, maps):
 
 
 # --------------------------------------------------------------------------- #
-def _place_labels(fig, ax, anchors, texts, fs, avoid_xy, step):
+def _place_labels(fig, ax, anchors, texts, fs, avoid_xy, step, mults=(1, 2, 3), leader=False):
     """Put each label next to its anchor (data coords) at the first candidate offset whose box
     stays inside the axes and clears the other labels, the points and the connecting line."""
     r = fig.canvas.get_renderer()
@@ -76,12 +77,15 @@ def _place_labels(fig, ax, anchors, texts, fs, avoid_xy, step):
             (-1, -1, "right", "top"), (1.6, 0, "left", "center"), (-1.6, 0, "right", "center"),
             (0, 1.4, "center", "bottom"), (0, -1.4, "center", "top")]
     # nearest first: every direction at 1x the step, then 2x, then 3x
-    cands = [(m * a * step, m * b * step, ha, va) for m in (1, 2, 3) for a, b, ha, va in base]
+    cands = [(m * a * step, m * b * step, ha, va, m) for m in mults for a, b, ha, va in base]
     for (x, y), txt in zip(anchors, texts):
-        for dx, dy, ha, va in cands:
+        for dx, dy, ha, va, m in cands:
+            arrow = (dict(arrowstyle="-", color=MUTED, lw=0.5, shrinkA=1, shrinkB=3)
+                     if leader and m > 1 else None)
             t = ax.annotate(txt, (x, y), xytext=(dx, dy), textcoords="offset points", ha=ha, va=va,
-                            fontsize=fs["label"], color=TEXT, zorder=6)
-            bb = t.get_window_extent(r).expanded(1.08, 1.15)
+                            fontsize=fs["label"], color=TEXT, zorder=6, arrowprops=arrow)
+            t.update_positions(r)                                    # place the text at its offset
+            bb = Text.get_window_extent(t, r).expanded(1.08, 1.15)   # the text only, not its leader
             inside = (bb.x0 >= ax_box.x0 and bb.x1 <= ax_box.x1 and bb.y0 >= ax_box.y0 and bb.y1 <= ax_box.y1)
             hit = lambda P: len(P) and np.any((P[:, 0] > bb.x0) & (P[:, 0] < bb.x1) & (P[:, 1] > bb.y0) & (P[:, 1] < bb.y1))
             if inside and not hit(pts) and not hit(line_pts) and not any(bb.overlaps(o) for o in placed):
