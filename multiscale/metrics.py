@@ -37,3 +37,70 @@ def metrics(Y, parent, sub, tiny):
     gaps = gap_ratios(Y, tiny)
     return {"tiny_purity": float(tiny_purity), "parent_purity": float(parent_purity),
             "subcluster_mixing": float(mixing), "gap_ratio": gaps, "gap_ratio_mean": float(np.mean(gaps))}
+
+
+# --------------------------------------------------------------------------- #
+# neighbourhood preservation: co-ranking matrix and R_NX (Lee & Verleysen)
+# --------------------------------------------------------------------------- #
+def rank_matrix(Z):
+    """R[i, j] = rank of j among i's neighbours by Euclidean distance in Z (1 = nearest, i itself
+    excluded; R[i, i] = 0). Ties are broken by index (stable sort)."""
+    n = len(Z)
+    sq = (Z ** 2).sum(1)
+    D = sq[:, None] + sq[None, :] - 2 * Z @ Z.T
+    np.fill_diagonal(D, np.inf)
+    order = np.argsort(D, axis=1, kind="stable")[:, : n - 1]
+    R = np.zeros((n, n), dtype=np.int64)
+    R[np.arange(n)[:, None], order] = np.arange(1, n)[None, :]
+    return R
+
+
+def coranking_matrix(R_high, R_map):
+    """C[k-1, l-1] = number of pairs (i, j), i != j, with rank k in the data and rank l in the map."""
+    n = len(R_high)
+    off = ~np.eye(n, dtype=bool)
+    idx = (R_high[off] - 1) * (n - 1) + (R_map[off] - 1)
+    return np.bincount(idx, minlength=(n - 1) ** 2).reshape(n - 1, n - 1)
+
+
+def rnx_curve(R_high, Y):
+    """R_NX(k) for k = 1 .. n-2 and its AUC on a log scale.
+
+    Q_NX(k) = (1 / (k n)) sum_i |N_k^high(i) ∩ N_k^map(i)| = (1 / (k n)) sum_{a<=k, b<=k} C[a, b]
+    R_NX(k) = ((n - 1) Q_NX(k) - k) / (n - 1 - k)
+    AUC = sum_k R_NX(k) / k  /  sum_k 1 / k"""
+    n = len(Y)
+    C = coranking_matrix(R_high, rank_matrix(Y))
+    cum = C.cumsum(0).cumsum(1)
+    k = np.arange(1, n - 1)
+    q = cum[k - 1, k - 1] / (k * n)
+    r = ((n - 1) * q - k) / (n - 1 - k)
+    auc = float(np.sum(r / k) / np.sum(1.0 / k))
+    return r, auc
+
+
+# --------------------------------------------------------------------------- #
+# t-SNE losses with a dense exact Q
+# --------------------------------------------------------------------------- #
+def student_t_q(Y):
+    """Dense t-SNE output similarities: q_ij = (1 + |y_i - y_j|^2)^-1, normalised over all i != j."""
+    sq = (Y ** 2).sum(1)
+    D = np.maximum(sq[:, None] + sq[None, :] - 2 * Y @ Y.T, 0.0)
+    W = 1.0 / (1.0 + D)
+    np.fill_diagonal(W, 0.0)
+    return W / W.sum()
+
+
+def kl_divergence(P, Q):
+    """KL(P || Q) = sum over p_ij > 0 of p_ij log(p_ij / q_ij); P sparse (joint, sum 1), Q dense."""
+    P = P.tocoo()
+    m = P.data > 0
+    p, q = P.data[m], Q[P.row[m], P.col[m]]
+    return float(np.sum(p * (np.log(p) - np.log(q))))
+
+
+def entropy(P):
+    """H(P) = -sum over p_ij > 0 of p_ij log p_ij (natural log); P sparse."""
+    p = P.tocoo().data
+    p = p[p > 0]
+    return float(-np.sum(p * np.log(p)))
