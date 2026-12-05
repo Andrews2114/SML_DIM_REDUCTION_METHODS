@@ -7,6 +7,7 @@ separates A and B but absorbs the tiny groups.
 
 Run from the repository root:
     python -m multiscale.figures.fig01_perplexity_dilemma          # figures + metrics
+    python -m multiscale.figures.fig01_perplexity_dilemma --dilemma-only   # skip the seeds figure
     python -m multiscale.figures.fig01_perplexity_dilemma --tune   # earlier parameter search
 
 Every t-SNE run is written to ``out/fig01_runs.json`` as soon as it finishes
@@ -25,7 +26,7 @@ import openTSNE
 
 import numpy as np
 from matplotlib.lines import Line2D
-from matplotlib.patches import Circle
+from matplotlib.patches import Circle, Rectangle
 from openTSNE import TSNE
 from sklearn.neighbors import NearestNeighbors
 
@@ -34,6 +35,7 @@ from multiscale.figures import style
 from multiscale.figures.style import MUTED, PARENT_DARK, SUB_COLORS, TINY_EDGE, plt, save
 
 OUT = Path(__file__).resolve().parent / "out"
+CONNECTOR = "#888888"   # zoom rectangles and inset connector lines
 RUNS_FILE = OUT / "fig01_runs.json"
 SEEDS = [0, 1, 2, 3, 4]
 DATA_SEED = 0
@@ -205,63 +207,264 @@ def _fmt(m):
 # --------------------------------------------------------------------------- #
 # plotting
 # --------------------------------------------------------------------------- #
-def draw_map(ax, Y, sub, tiny, parent, s_pt=6, s_tiny=30, circles=False, lw=0.6):
+def _frame(ax, color="#888888", lw=0.5):
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for sp in ax.spines.values():
+        sp.set_visible(True)
+        sp.set_linewidth(lw)
+        sp.set_color(color)
+
+
+def draw_map(ax, Y, sub, tiny, parent, s_pt=6, s_tiny=30, circles=False, lw=0.6,
+             circle_groups=None, circle_pad=None, circle_ls="-", circle_lw=None):
+    """Points coloured by subcluster; tiny points on top with a black edge.
+
+    circles: draw a circle around each tiny group in ``circle_groups`` (default all),
+    radius = farthest member + ``circle_pad`` (default 2.5 % of the map's span)."""
     colors = np.array(SUB_COLORS)
     rest = sub >= 0
     order = np.random.default_rng(0).permutation(np.flatnonzero(rest))   # no colour on top by order
     ax.scatter(Y[order, 0], Y[order, 1], s=s_pt, c=colors[sub[order]], alpha=0.8,
                linewidths=0, rasterized=True)
+    if circle_pad is None:
+        circle_pad = 0.025 * np.ptp(Y, axis=0).max()
+    groups = range(tiny.max() + 1) if circle_groups is None else circle_groups
     for t in range(tiny.max() + 1):
         m = tiny == t
         ax.scatter(Y[m, 0], Y[m, 1], s=s_tiny, c=PARENT_DARK[parent[m][0]],
                    edgecolors=TINY_EDGE, linewidths=lw, zorder=3)
-        if circles:
+        if circles and t in groups:
             c = Y[m].mean(0)
-            span = np.ptp(Y, axis=0).max()
-            r = np.linalg.norm(Y[m] - c, axis=1).max() + 0.025 * span
-            ax.add_patch(Circle(c, r, fill=False, ec=TINY_EDGE, lw=lw, zorder=4))
-    ax.set_xticks([])
-    ax.set_yticks([])
+            r = np.linalg.norm(Y[m] - c, axis=1).max() + circle_pad
+            ax.add_patch(Circle(c, r, fill=False, ec=TINY_EDGE, ls=circle_ls,
+                                lw=lw if circle_lw is None else circle_lw, zorder=4))
+    _frame(ax)
     ax.set_aspect("equal", adjustable="datalim")
-    for sp in ax.spines.values():
-        sp.set_visible(True)
-        sp.set_linewidth(0.5)
-        sp.set_color("#888888")
 
 
-def legend_handles(ms_pt, ms_tiny):
+def legend_handles(ms_pt, ms_tiny, tiny_face=PARENT_DARK[0], tiny_mew=0.6):
     return [
         Line2D([], [], ls="", marker="o", ms=ms_pt, mfc=SUB_COLORS[1], mec="none", label="group A"),
         Line2D([], [], ls="", marker="o", ms=ms_pt, mfc=SUB_COLORS[4], mec="none", label="group B"),
-        Line2D([], [], ls="", marker="o", ms=ms_tiny, mfc=PARENT_DARK[0], mec=TINY_EDGE,
-               mew=0.6, label="tiny groups"),
+        Line2D([], [], ls="", marker="o", ms=ms_tiny, mfc=tiny_face, mec=TINY_EDGE,
+               mew=tiny_mew, label="tiny groups"),
     ]
+
+
+def _box_inches(fig, ax):
+    pos = ax.get_position()
+    w, h = fig.get_size_inches()
+    return pos.width * w, pos.height * h
+
+
+def _fit_limits(ax, Y, box_w, box_h, pad=0.05):
+    """Equal-aspect limits around Y that exactly fill a box of box_w x box_h inches."""
+    lo, hi = Y.min(0), Y.max(0)
+    c, span = (lo + hi) / 2, (hi - lo) * (1 + 2 * pad)
+    if span[0] / span[1] < box_w / box_h:
+        span[0] = span[1] * box_w / box_h
+    else:
+        span[1] = span[0] * box_h / box_w
+    ax.set_xlim(c[0] - span[0] / 2, c[0] + span[0] / 2)
+    ax.set_ylim(c[1] - span[1] / 2, c[1] + span[1] / 2)
+
+
+def _place_inset(P, w, h, prefer, taken, edge=0.025, margin=0.03):
+    """Lower-left corner (axes fraction) of a w x h inset that covers none of the points P
+    (axes fraction, ``margin`` around the inset) and no rectangle in ``taken``.
+    Tries the preferred corner, the other corners, then a grid."""
+    corners = {"tl": (edge, 1 - edge - h), "tr": (1 - edge - w, 1 - edge - h),
+               "bl": (edge, edge), "br": (1 - edge - w, edge)}
+    cands = [corners[prefer]] + [v for k, v in corners.items() if k != prefer]
+    cands += [(x, y) for y in np.linspace(edge, 1 - edge - h, 25) for x in np.linspace(edge, 1 - edge - w, 25)]
+    for x0, y0 in cands:
+        x1, y1 = x0 + w, y0 + h
+        inside = ((P[:, 0] > x0 - margin) & (P[:, 0] < x1 + margin)
+                  & (P[:, 1] > y0 - margin) & (P[:, 1] < y1 + margin))
+        if inside.any():
+            continue
+        if any(x0 < tx1 + margin and tx0 - margin < x1 and y0 < ty1 + margin and ty0 - margin < y1
+               for tx0, ty0, tx1, ty1 in taken):
+            continue
+        return x0, y0
+    return None
+
+
+def _seg_point_dist(a, b, Q):
+    """Distance from each row of Q to the segment a-b."""
+    d = b - a
+    t = np.clip(((Q - a) @ d) / (d @ d), 0, 1)
+    return np.linalg.norm(Q - (a + t[:, None] * d), axis=1)
+
+
+def _segments_cross(a, b, c, d):
+    def orient(p, q, r):
+        return np.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]))
+    return orient(a, b, c) * orient(a, b, d) < 0 and orient(c, d, a) * orient(c, d, b) < 0
+
+
+def _connectors(rect, ins, P, avoid, box_w, box_h, min_angle=20.0, clearance=0.04):
+    """Two connector lines (axes fraction) from corners of the inset ``ins`` to corners of the
+    zoom rectangle ``rect`` (both (x0, y0, x1, y1), axes fraction). A line must leave both
+    boxes outside them and at >= ``min_angle`` deg from their frames (no line hugging a frame),
+    stay ``clearance`` inches from every data point outside ``rect``, miss the boxes in
+    ``avoid``, and not cross the other line. Among valid pairs: shortest total length."""
+    S = np.array([box_w, box_h])                       # axes fraction -> inches
+
+    def corners(b):
+        x0, y0, x1, y1 = b                             # corner, rays along the two frame sides
+        return [((x0, y0), [(1, 0), (0, 1)]), ((x1, y0), [(-1, 0), (0, 1)]),
+                ((x0, y1), [(1, 0), (0, -1)]), ((x1, y1), [(-1, 0), (0, -1)])]
+
+    def angles(d, rays):
+        return [np.degrees(np.arccos(np.clip(d @ np.array(r) / np.linalg.norm(d), -1, 1))) for r in rays]
+
+    rx0, ry0, rx1, ry1 = rect
+    outside = ~((P[:, 0] >= rx0) & (P[:, 0] <= rx1) & (P[:, 1] >= ry0) & (P[:, 1] <= ry1))
+    Q = P[outside] * S
+    lines = []
+    for i, (ci, rays_i) in enumerate(corners(ins)):
+        for j, (cr, rays_r) in enumerate(corners(rect)):
+            a, b = np.array(ci) * S, np.array(cr) * S
+            ai, ar = angles(b - a, rays_i), angles(a - b, rays_r)
+            if max(ai) <= 90 or max(ar) <= 90:         # heads into one of the boxes
+                continue
+            if min(ai + ar) < min_angle:
+                continue
+            if len(Q) and _seg_point_dist(a, b, Q).min() < clearance:
+                continue
+            ts = np.linspace(0.02, 0.98, 60)[:, None]
+            pts = (a + ts * (b - a)) / S
+            if any(((pts[:, 0] > x0) & (pts[:, 0] < x1) & (pts[:, 1] > y0) & (pts[:, 1] < y1)).any()
+                   for x0, y0, x1, y1 in avoid):
+                continue
+            lines.append((i, j, a, b, np.linalg.norm(b - a)))
+    best = None
+    for k, (i1, j1, a1, b1, l1) in enumerate(lines):
+        for i2, j2, a2, b2, l2 in lines[k + 1:]:
+            if i1 == i2 or j1 == j2 or _segments_cross(a1, b1, a2, b2):
+                continue
+            if best is None or l1 + l2 < best[0]:
+                best = (l1 + l2, [(a1 / S, b1 / S), (a2 / S, b2 / S)])
+    return None if best is None else best[1]
+
+
+def draw_large_with_insets(fig, ax, Y, labels, s_pt, lw_tiny=0.4, inset_w=0.40, pad=0.10,
+                           conn_lw=0.6):
+    """Right panel: de-emphasised tiny points, one zoom inset per parent group in empty space.
+    Returns the inset placement (axes fraction) for the record."""
+    parent, sub, tiny = labels
+    draw_map(ax, Y, sub, tiny, parent, s_pt=s_pt, s_tiny=s_pt, lw=lw_tiny)
+    box_w, box_h = _box_inches(fig, ax)
+    _fit_limits(ax, Y, box_w, box_h)
+    (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
+    P = (Y - [x0, y0]) / [x1 - x0, y1 - y0]                  # data -> axes fraction
+
+    placed, taken = {}, []
+    for p, name, prefer in [(0, "A", "tl"), (1, "B", "br")]:
+        G = Y[parent == p]
+        lo, hi = G.min(0), G.max(0)
+        lo, hi = lo - pad * (hi - lo), hi + pad * (hi - lo)   # ~10 % padding
+        # the zoom window rectangle must stay clear of the inset as well
+        win = ((lo[0] - x0) / (x1 - x0), (lo[1] - y0) / (y1 - y0),
+               (hi[0] - x0) / (x1 - x0), (hi[1] - y0) / (y1 - y0))
+        w = inset_w
+        h = w * (hi[1] - lo[1]) / (hi[0] - lo[0]) * box_w / box_h   # equal aspect inside the inset
+        spot = None
+        while spot is None and w > 0.2:
+            spot = _place_inset(P, w, h, prefer, taken + [win])
+            if spot is None:
+                w, h = 0.95 * w, 0.95 * h
+        if spot is None:
+            print(f"  inset {name}: no free spot, skipped", flush=True)
+            continue
+        axins = ax.inset_axes([spot[0], spot[1], w, h])
+        tiny_here = [t for t in range(tiny.max() + 1) if parent[tiny == t][0] == p]
+        draw_map(axins, Y, sub, tiny, parent, s_pt=s_pt, s_tiny=s_pt, lw=lw_tiny, circles=True,
+                 circle_groups=tiny_here, circle_pad=0.04 * (hi[0] - lo[0]), circle_ls=(0, (3, 2)),
+                 circle_lw=0.6)
+        axins.set_xlim(lo[0], hi[0])
+        axins.set_ylim(lo[1], hi[1])
+        _frame(axins, color="#888888", lw=0.6)
+        ins = (spot[0], spot[1], spot[0] + w, spot[1] + h)
+        taken.append(ins)
+        placed[name] = {"inset": [round(float(v), 3) for v in ins], "window": [round(float(v), 3) for v in win],
+                        "axins": axins, "lo": lo, "hi": hi}
+
+    # zoom rectangles + connector lines (drawn under the insets)
+    for name, d in placed.items():
+        ins, win = tuple(d["inset"]), tuple(d["window"])
+        others = [tuple(e["inset"]) for n, e in placed.items() if n != name] + \
+                 [tuple(e["window"]) for n, e in placed.items() if n != name]
+        ax.add_patch(Rectangle(d["lo"], *(d["hi"] - d["lo"]), fill=False, ec=CONNECTOR,
+                               lw=conn_lw, zorder=4))
+        lines = _connectors(win, ins, P, others, box_w, box_h)
+        if lines is None:                      # fall back to matplotlib's own choice
+            print(f"  inset {name}: no clean connector pair, using indicate_inset_zoom", flush=True)
+            ax.indicate_inset_zoom(d["axins"], edgecolor=CONNECTOR, linewidth=conn_lw, alpha=1.0)
+            continue
+        for a, b in lines:
+            ax.plot([a[0], b[0]], [a[1], b[1]], transform=ax.transAxes, color=CONNECTOR,
+                    lw=conn_lw, zorder=4, solid_capstyle="butt")
+        d["connectors"] = [[round(float(v), 3) for v in (*a, *b)] for a, b in lines]
+    return {n: {k: v for k, v in d.items() if k in ("inset", "window", "connectors")}
+            for n, d in placed.items()}
+
+
+def _wrapped_caption(fig, ax, text, fontsize, y=-0.035):
+    """Muted caption under ``ax``; wrapped onto more lines only if wider than the panel."""
+    r = fig.canvas.get_renderer()
+    t = ax.text(0.0, y, text, transform=ax.transAxes, ha="left", va="top", fontsize=fontsize, color=MUTED)
+    max_w = ax.get_window_extent(r).width
+    if t.get_window_extent(r).width <= max_w:
+        return t
+    if " · " in text:                          # preferred break: after the middle dot
+        t.set_text(text.replace(" · ", " ·\n", 1))
+        if t.get_window_extent(r).width <= max_w:
+            return t
+    lines, cur = [], ""
+    for word in text.split(" "):
+        trial = f"{cur} {word}".strip()
+        t.set_text("\n".join(lines + [trial]))
+        if cur and t.get_window_extent(r).width > max_w:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = trial
+    t.set_text("\n".join(lines + [cur]))
+    return t
 
 
 def dilemma_figure(Y_small, Y_large, labels, k_small, k_large, report=False):
     parent, sub, tiny = labels
     if report:
-        size, s_pt, s_tiny, fs_t, fs_c, fs_l, lw = (6.3, 2.9), 1.5, 9, 8.5, 5.6, 6.5, 0.4
-        ms_pt, ms_tiny = 3, 4
+        size, s_pt, s_tiny, fs_t, fs_c, fs_l, lw = (6.3, 2.9), 1.5, 9, 8.5, 8, 6.5, 0.4
+        ms_pt, ms_tiny, conn_lw = 3, 4, 0.4
     else:
         size, s_pt, s_tiny, fs_t, fs_c, fs_l, lw = (12, 5.4), 6, 30, 17, 11.5, 13, 0.7
-        ms_pt, ms_tiny = 6, 8
-    fig, axes = plt.subplots(1, 2, figsize=size)
-    panels = [
-        (Y_small, f"small perplexity (K = {k_small})",
-         "tiny groups kept · A and B mixed, placement set by the initialization", True),
-        (Y_large, f"large perplexity (K = {k_large})",
-         "A and B separated · tiny groups no longer stand apart", False),
-    ]
-    for ax, (Y, title, caption, circ) in zip(axes, panels):
-        draw_map(ax, Y, sub, tiny, parent, s_pt=s_pt, s_tiny=s_tiny, circles=circ, lw=lw)
-        ax.set_title(title, loc="left", fontsize=fs_t, pad=6)
-        ax.text(0.0, -0.035, caption, transform=ax.transAxes, ha="left", va="top",
-                fontsize=fs_c, color=MUTED)
-    fig.legend(handles=legend_handles(ms_pt, ms_tiny), loc="lower center", ncol=3,
-               fontsize=fs_l, bbox_to_anchor=(0.5, -0.02), handletextpad=0.3, columnspacing=1.6)
+        ms_pt, ms_tiny, conn_lw = 6, 8, 0.6
+    fig, (ax_s, ax_l) = plt.subplots(1, 2, figsize=size)
     fig.subplots_adjust(left=0.01, right=0.99, top=0.92, bottom=0.14, wspace=0.09)
-    return fig
+
+    draw_map(ax_s, Y_small, sub, tiny, parent, s_pt=s_pt, s_tiny=s_tiny, circles=True, lw=lw)
+    placed = draw_large_with_insets(fig, ax_l, Y_large, labels, s_pt, conn_lw=conn_lw)
+
+    captions = []
+    for ax, title, caption in [
+            (ax_s, f"small perplexity (K = {k_small})",
+             "tiny groups kept · A and B mixed, placement set by the initialization"),
+            (ax_l, f"large perplexity (K = {k_large})",
+             "A and B separated · tiny groups no longer stand apart")]:
+        ax.set_title(title, loc="left", fontsize=fs_t, pad=6)
+        captions.append(_wrapped_caption(fig, ax, caption, fs_c))
+    # legend just below the lowest caption
+    r = fig.canvas.get_renderer()
+    bottom = min(fig.transFigure.inverted().transform(c.get_window_extent(r))[0, 1] for c in captions)
+    fig.legend(handles=legend_handles(ms_pt, ms_tiny, tiny_face="white", tiny_mew=0.8 if report else 1.0),
+               loc="upper center", ncol=3, fontsize=fs_l, bbox_to_anchor=(0.5, bottom - 0.01),
+               handletextpad=0.3, columnspacing=1.6)
+    return fig, placed
 
 
 def seeds_figure(maps, titles, labels, suptitle):
@@ -320,12 +523,15 @@ def main():
     }
     _save_json(result, OUT / "fig01_metrics.json")
 
-    fig = dilemma_figure(small_maps[seed], large_maps[seed], labels, K_SMALL, K_LARGE)
-    save(fig, OUT / "fig01_perplexity_dilemma")
-    plt.close(fig)
-    fig = dilemma_figure(small_maps[seed], large_maps[seed], labels, K_SMALL, K_LARGE, report=True)
-    save(fig, OUT / "fig01_perplexity_dilemma_report")
-    plt.close(fig)
+    print(f"font: {style.FAMILY}")
+    for name, report in [("fig01_perplexity_dilemma", False), ("fig01_perplexity_dilemma_report", True)]:
+        fig, placed = dilemma_figure(small_maps[seed], large_maps[seed], labels, K_SMALL, K_LARGE,
+                                     report=report)
+        save(fig, OUT / name)
+        plt.close(fig)
+        print(f"{name}: insets (axes fraction) {placed}")
+    if "--dilemma-only" in sys.argv:
+        return
     fig = seeds_figure([small_maps[s] for s in SEEDS[:4]] + [pca_map],
                        [f"random init, seed {s}" for s in SEEDS[:4]] + ["PCA init"], labels,
                        f"small perplexity (K = {K_SMALL}): the initialization decides where A and B land")
