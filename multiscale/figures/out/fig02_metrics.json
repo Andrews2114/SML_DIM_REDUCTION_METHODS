@@ -1,0 +1,448 @@
+{
+ "data_params": {
+  "dim": 50,
+  "n_sub": 150,
+  "n_tiny": 8,
+  "d_parent": 20.0,
+  "d_sub": 6.0,
+  "d_tiny": 6.0,
+  "sd_sub": 1.0,
+  "sd_tiny": 0.3,
+  "seed": 0
+ },
+ "openTSNE": "1.0.4",
+ "K_s": 10,
+ "K_l": 300,
+ "affinities": "alpha * P_s + (1 - alpha) * P_l, PerplexityBasedNN(method='exact').P, PrecomputedAffinities",
+ "tsne": "TSNE(random_state=seed, n_jobs).fit(affinities=..., initialization='random'), other settings default",
+ "alphas": [
+  0.25,
+  0.5,
+  0.75
+ ],
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "n_jobs": 1,
+ "win_rule": "all of ['tiny_purity>=0.8', 'mean_gap>=1.8', 'parent_purity>=0.98', 'mixing==6/6'] on >= 4 of 5 seeds",
+ "per_alpha": {
+  "0.25": {
+   "per_seed": {
+    "0": {
+     "tiny_purity": 0.9,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      1.79609434171513,
+      0.8240936729189984,
+      1.7338003046431512,
+      0.3540998896535969
+     ],
+     "gap_ratio_mean": 1.177022052232719
+    },
+    "1": {
+     "tiny_purity": 0.90625,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      1.609404206191205,
+      0.6903462581837738,
+      1.6456136156146504,
+      0.3803108877892445
+     ],
+     "gap_ratio_mean": 1.0814187419447183
+    },
+    "2": {
+     "tiny_purity": 0.8625,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      1.4521090240139316,
+      0.6163947698814007,
+      2.026761054924543,
+      0.650119394957274
+     ],
+     "gap_ratio_mean": 1.1863460609442873
+    },
+    "3": {
+     "tiny_purity": 0.91875,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      1.8557338009046627,
+      1.6532516502646526,
+      1.434433852478408,
+      0.4963190794757508
+     ],
+     "gap_ratio_mean": 1.3599345957808686
+    },
+    "4": {
+     "tiny_purity": 0.89375,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      2.0310955009509364,
+      1.240438440380551,
+      1.2699559215130196,
+      0.5153998300089766
+     ],
+     "gap_ratio_mean": 1.264222423213371
+    }
+   },
+   "criteria_per_seed": {
+    "0": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": false,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "1": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": false,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "2": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": false,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "3": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": false,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "4": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": false,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    }
+   },
+   "n_seeds_passing": 0,
+   "wins": false
+  },
+  "0.5": {
+   "per_seed": {
+    "0": {
+     "tiny_purity": 0.99375,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      2.3393168144969048,
+      1.7144031718348876,
+      2.3241573968175557,
+      1.7985459112772892
+     ],
+     "gap_ratio_mean": 2.0441058236066594
+    },
+    "1": {
+     "tiny_purity": 0.9875,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      2.33372668229156,
+      1.5050305161758186,
+      2.309682340800309,
+      2.01318047711504
+     ],
+     "gap_ratio_mean": 2.040405004095682
+    },
+    "2": {
+     "tiny_purity": 0.975,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      1.9247640272081097,
+      1.6627856329477755,
+      2.2834624458392474,
+      1.8207237943389627
+     ],
+     "gap_ratio_mean": 1.922933975083524
+    },
+    "3": {
+     "tiny_purity": 0.98125,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      1.8326447495004945,
+      1.84670742271823,
+      2.271894937461618,
+      1.9304393662055657
+     ],
+     "gap_ratio_mean": 1.9704216189714772
+    },
+    "4": {
+     "tiny_purity": 0.9875,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      2.440489556112176,
+      1.6299720259701065,
+      2.000686024678993,
+      1.9643055839487717
+     ],
+     "gap_ratio_mean": 2.008863297677512
+    }
+   },
+   "criteria_per_seed": {
+    "0": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": true,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "1": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": true,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "2": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": true,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "3": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": true,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "4": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": true,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    }
+   },
+   "n_seeds_passing": 5,
+   "wins": true
+  },
+  "0.75": {
+   "per_seed": {
+    "0": {
+     "tiny_purity": 0.99375,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      2.2605558030323913,
+      2.02644583207329,
+      2.4280475506542696,
+      2.0725052363557537
+     ],
+     "gap_ratio_mean": 2.1968886055289265
+    },
+    "1": {
+     "tiny_purity": 0.9875,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      2.348919287114822,
+      2.2325175906828916,
+      2.381308016431317,
+      2.070170856567138
+     ],
+     "gap_ratio_mean": 2.2582289376990423
+    },
+    "2": {
+     "tiny_purity": 0.98125,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      2.3763596527752364,
+      2.164095414671206,
+      2.3147546000994144,
+      2.038712234702392
+     ],
+     "gap_ratio_mean": 2.223480475562062
+    },
+    "3": {
+     "tiny_purity": 0.9875,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      2.455582860322787,
+      2.0066847504541165,
+      2.3792504543559874,
+      2.1030396485582807
+     ],
+     "gap_ratio_mean": 2.236139428422793
+    },
+    "4": {
+     "tiny_purity": 0.99375,
+     "parent_purity": 1.0,
+     "subcluster_mixing": 1.0,
+     "gap_ratio": [
+      2.325591424525515,
+      2.2483810593041356,
+      2.5978439855273496,
+      2.2376248406552595
+     ],
+     "gap_ratio_mean": 2.3523603275030647
+    }
+   },
+   "criteria_per_seed": {
+    "0": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": true,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "1": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": true,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "2": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": true,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "3": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": true,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    },
+    "4": {
+     "tiny_purity>=0.8": true,
+     "mean_gap>=1.8": true,
+     "parent_purity>=0.98": true,
+     "mixing==6/6": true
+    }
+   },
+   "n_seeds_passing": 5,
+   "wins": true
+  }
+ },
+ "shown": {
+  "alpha": 0.5,
+  "seed": 0,
+  "alpha_wins": true,
+  "metrics": {
+   "tiny_purity": 0.99375,
+   "parent_purity": 1.0,
+   "subcluster_mixing": 1.0,
+   "gap_ratio": [
+    2.3393168144969048,
+    1.7144031718348876,
+    2.3241573968175557,
+    1.7985459112772892
+   ],
+   "gap_ratio_mean": 2.0441058236066594
+  },
+  "note": "shown regardless of the win rule (no further tuning)"
+ },
+ "fig01_comparison": {
+  "K10_seed0": {
+   "tiny_purity": 0.98125,
+   "parent_purity": 1.0,
+   "subcluster_mixing": 0.3333333333333333,
+   "gap_ratio": [
+    2.1316971039725936,
+    1.9968177392288518,
+    2.279590786904054,
+    2.088759749683409
+   ],
+   "gap_ratio_mean": 2.124216344947227
+  },
+  "K300_seed0": {
+   "tiny_purity": 0.6375,
+   "parent_purity": 1.0,
+   "subcluster_mixing": 1.0,
+   "gap_ratio": [
+    0.9738122015352134,
+    0.5869786579736259,
+    0.7669689084556455,
+    2.2992749294835333
+   ],
+   "gap_ratio_mean": 1.1567586743620044
+  }
+ },
+ "sanity_check_vs_openTSNE_Multiscale": {
+  "rel_frobenius": 0.0718452366095689,
+  "rel_frobenius_same_neighbours": 0.0,
+  "note": "P_s on its default 30 neighbours vs Multiscale's 900; with P_s on 900 neighbours the matrices agree (second number)."
+ },
+ "sketch": {
+  "point_index": 900,
+  "tiny_cluster": 0,
+  "host_subcluster": 1,
+  "parent": 0,
+  "alpha": 0.5,
+  "clip": 1e-06,
+  "perplexity_check": {
+   "K_s": 9.999999999533957,
+   "K_l": 299.9999999985054
+  },
+  "bands": [
+   {
+    "name": "own tiny group",
+    "band": [
+     1,
+     7
+    ],
+    "n_points": 7,
+    "ranks_min_max": [
+     1,
+     7
+    ],
+    "n_outside_band": 0,
+    "contiguous": true
+   },
+   {
+    "name": "host subcluster",
+    "band": [
+     8,
+     156
+    ],
+    "n_points": 150,
+    "ranks_min_max": [
+     8,
+     228
+    ],
+    "n_outside_band": 19,
+    "contiguous": false
+   },
+   {
+    "name": "rest of group A",
+    "band": [
+     157,
+     465
+    ],
+    "n_points": 308,
+    "ranks_min_max": [
+     68,
+     465
+    ],
+    "n_outside_band": 18,
+    "contiguous": false
+   },
+   {
+    "name": "group B",
+    "band": [
+     466,
+     931
+    ],
+    "n_points": 466,
+    "ranks_min_max": [
+     466,
+     931
+    ],
+    "n_outside_band": 0,
+    "contiguous": true
+   }
+  ],
+  "band_rule": "ranks 1..n-1 by 50-D distance to the point; bands are contiguous; each boundary is the rank that misplaces the fewest points; interleaved groups (band = where the majority lies): ['host subcluster', 'rest of group A']"
+ }
+}
