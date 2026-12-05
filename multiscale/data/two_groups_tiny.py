@@ -13,6 +13,11 @@ The dataset has structure at three scales:
 
 All clusters are isotropic Gaussians in ``dim`` dimensions; every direction is a
 random unit vector fixed by ``seed``.
+
+In high dimension a Gaussian cluster is a thin shell of radius ≈ sd·sqrt(dim)
+(≈ 7 here). The tiny clusters sit near the edge of their host's shell
+(d_tiny = 6): a small neighbourhood keeps them as separate groups, a large one
+merges them visually into the host.
 """
 
 import numpy as np
@@ -23,7 +28,7 @@ def _unit(rng, dim):
     return v / np.linalg.norm(v)
 
 
-def make_two_groups_tiny(dim=50, n_sub=150, n_tiny=8, d_parent=20.0, d_sub=6.0, d_tiny=3.0,
+def make_two_groups_tiny(dim=50, n_sub=150, n_tiny=8, d_parent=20.0, d_sub=6.0, d_tiny=6.0,
                          sd_sub=1.0, sd_tiny=0.3, seed=0):
     """Returns X (n, dim), parent (n,) in {0, 1}, sub (n,) in {-1, 0..5}, tiny (n,) in {-1, 0..3}.
 

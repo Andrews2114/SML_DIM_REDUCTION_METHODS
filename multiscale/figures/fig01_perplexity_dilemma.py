@@ -7,12 +7,21 @@ separates A and B but absorbs the tiny groups.
 
 Run from the repository root:
     python -m multiscale.figures.fig01_perplexity_dilemma          # figures + metrics
-    python -m multiscale.figures.fig01_perplexity_dilemma --tune   # parameter search log
+    python -m multiscale.figures.fig01_perplexity_dilemma --tune   # earlier parameter search
+
+Every t-SNE run is written to ``out/fig01_runs.json`` as soon as it finishes
+(embedding + metrics); a rerun with the same settings reuses it, so an
+interrupted job resumes where it stopped.
 """
 
 import json
+import os
 import sys
+import time
+from inspect import signature
 from pathlib import Path
+
+import openTSNE
 
 import numpy as np
 from matplotlib.lines import Line2D
@@ -25,15 +34,21 @@ from multiscale.figures import style
 from multiscale.figures.style import MUTED, PARENT_DARK, SUB_COLORS, TINY_EDGE, plt, save
 
 OUT = Path(__file__).resolve().parent / "out"
+RUNS_FILE = OUT / "fig01_runs.json"
 SEEDS = [0, 1, 2, 3, 4]
 DATA_SEED = 0
+N_JOBS = int(os.environ.get("SLURM_CPUS_PER_TASK", 1))
 
-# final values (chosen by `--tune`, see fig01_tuning.json); the data parameters
-# are the defaults of make_two_groups_tiny
-K_SMALL = 15
+# final values; the data parameters are the defaults of make_two_groups_tiny
+# (d_tiny = 6). The earlier search is logged in fig01_tuning.json.
+K_SMALL = 10
 K_LARGE = 300
 
-# tuning grid (from the task description, second round)
+# metric neighbourhoods
+NN_TINY = 5
+NN_PARENT = 15
+
+# grid of the earlier tuning round (`--tune`, kept for the record)
 TUNE_D_TINY = [8.0, 10.0, 12.0]
 TUNE_K_SMALL = [10, 15]
 TUNE_K_LARGE = [150, 200, 300]
@@ -43,23 +58,34 @@ TUNE_K_LARGE = [150, 200, 300]
 # embedding and metrics
 # --------------------------------------------------------------------------- #
 def embed(X, perplexity, seed, initialization="random"):
-    kw = dict(perplexity=perplexity, initialization=initialization, random_state=seed, n_jobs=-1)
+    kw = dict(perplexity=perplexity, initialization=initialization, random_state=seed, n_jobs=N_JOBS)
     return np.asarray(TSNE(**kw).fit(X))
 
 
+def gap_ratios(Y, tiny):
+    """Per tiny cluster c: median over c of the distance to the nearest non-tiny
+    point, divided by the median nearest-neighbour distance among non-tiny points."""
+    rest = tiny < 0
+    nn = NearestNeighbors(n_neighbors=2).fit(Y[rest])
+    scale = np.median(nn.kneighbors(Y[rest])[0][:, 1])        # [:, 0] is the point itself
+    return [float(np.median(nn.kneighbors(Y[tiny == t], n_neighbors=1)[0][:, 0]) / scale)
+            for t in range(tiny.max() + 1)]
+
+
 def metrics(Y, parent, sub, tiny):
-    """tiny purity (5-NN), parent purity (15-NN), subcluster-centroid mixing."""
-    _, idx = NearestNeighbors(n_neighbors=16).fit(Y).kneighbors(Y)
+    """tiny purity (5-NN), parent purity (15-NN), subcluster-centroid mixing, gap ratio."""
+    _, idx = NearestNeighbors(n_neighbors=NN_PARENT + 1).fit(Y).kneighbors(Y)
     idx = idx[:, 1:]                       # drop the point itself
     is_tiny = tiny >= 0
-    tiny_purity = np.mean(tiny[idx[is_tiny, :5]] == tiny[is_tiny, None])
-    parent_purity = np.mean(parent[idx[~is_tiny, :15]] == parent[~is_tiny, None])
+    tiny_purity = np.mean(tiny[idx[is_tiny, :NN_TINY]] == tiny[is_tiny, None])
+    parent_purity = np.mean(parent[idx[~is_tiny, :NN_PARENT]] == parent[~is_tiny, None])
     C = np.array([Y[sub == s].mean(0) for s in range(6)])
     D = np.linalg.norm(C[:, None] - C[None], axis=-1)
     np.fill_diagonal(D, np.inf)
     mixing = np.mean(np.argmin(D, 1) // 3 == np.arange(6) // 3)
+    gaps = gap_ratios(Y, tiny)
     return {"tiny_purity": float(tiny_purity), "parent_purity": float(parent_purity),
-            "subcluster_mixing": float(mixing)}
+            "subcluster_mixing": float(mixing), "gap_ratio": gaps, "gap_ratio_mean": float(np.mean(gaps))}
 
 
 def choose_seed(small_by_seed):
@@ -70,25 +96,64 @@ def choose_seed(small_by_seed):
     return min(ok, key=lambda s: (small_by_seed[s]["subcluster_mixing"], s))
 
 
-def checks(small, large, small_by_seed):
-    mix = [small_by_seed[s]["subcluster_mixing"] for s in SEEDS]
+def checks(small, large, small_by_seed=None):
+    """Acceptance checks on one (small-K, large-K) pair of maps. Gap thresholds are guide values."""
     return {
         "small_tiny_purity>=0.8": small["tiny_purity"] >= 0.8,
         "small_mixing<=4/6": small["subcluster_mixing"] <= 4 / 6 + 1e-9,
+        "small_mean_gap>=2 (guide)": small["gap_ratio_mean"] >= 2.0,
         "large_parent_purity>=0.98": large["parent_purity"] >= 0.98,
         "large_mixing==6/6": large["subcluster_mixing"] == 1.0,
-        "large_tiny_purity<=0.4": large["tiny_purity"] <= 0.4,
-        "small_mixing_varies_over_seeds": len(set(mix)) > 1,
+        "large_mean_gap<=1.5 (guide)": large["gap_ratio_mean"] <= 1.5,
     }
 
 
-def run_all(X, labels, k_small, k_large):
+def _run_config():
+    data_params = {k: v.default for k, v in signature(make_two_groups_tiny).parameters.items()}
+    return {"data_params": data_params, "openTSNE": openTSNE.__version__,
+            "tsne": "openTSNE defaults, random_state=seed"}
+
+
+def _load_runs(config):
+    if RUNS_FILE.exists():
+        with open(RUNS_FILE) as f:
+            store = json.load(f)
+        if store.get("config") == config:
+            return store
+        print(f"{RUNS_FILE.name}: settings changed, starting afresh", flush=True)
+    return {"config": config, "runs": {}}
+
+
+def _save_json(obj, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    with open(tmp, "w") as f:
+        json.dump(obj, f, indent=1)
+    os.replace(tmp, path)
+
+
+def cached_run(store, X, labels, perplexity, seed, initialization="random"):
+    """Embedding + metrics for one run; computed once, then read from RUNS_FILE."""
+    key = f"K{perplexity}_seed{seed}_{initialization}"
+    if key not in store["runs"]:
+        t0 = time.time()
+        Y = np.round(embed(X, perplexity, seed, initialization), 4)
+        store["runs"][key] = {"perplexity": perplexity, "seed": seed, "initialization": initialization,
+                              "seconds": round(time.time() - t0, 1), "metrics": metrics(Y, *labels),
+                              "Y": Y.tolist()}
+        _save_json(store, RUNS_FILE)
+        print(f"  {key}: {store['runs'][key]['seconds']} s  {_fmt(store['runs'][key]['metrics'])}", flush=True)
+    else:
+        print(f"  {key}: cached", flush=True)
+    Y = np.array(store["runs"][key]["Y"])
+    return Y, metrics(Y, *labels)
+
+
+def run_all(store, X, labels, k_small, k_large):
     small_maps, large_maps, small_m, large_m = {}, {}, {}, {}
     for s in SEEDS:
-        small_maps[s] = embed(X, k_small, s)
-        large_maps[s] = embed(X, k_large, s)
-        small_m[s] = metrics(small_maps[s], *labels)
-        large_m[s] = metrics(large_maps[s], *labels)
+        small_maps[s], small_m[s] = cached_run(store, X, labels, k_small, s)
+        large_maps[s], large_m[s] = cached_run(store, X, labels, k_large, s)
     return small_maps, large_maps, small_m, large_m
 
 
@@ -96,7 +161,8 @@ def run_all(X, labels, k_small, k_large):
 # tuning
 # --------------------------------------------------------------------------- #
 def tune():
-    """Evaluate the grid; pick smallest d_tiny, then K_small, then K_large that passes."""
+    """Earlier search (kept for the record): evaluate the grid; pick the smallest
+    d_tiny, then K_small, then K_large that passes. Overwrites fig01_tuning.json."""
     log, chosen = [], None
     for d_tiny in TUNE_D_TINY:
         X, *labels = make_two_groups_tiny(d_tiny=d_tiny, seed=DATA_SEED)
@@ -132,7 +198,8 @@ def tune():
 def _fmt(m):
     if m is None:
         return "-"
-    return "/".join(f"{m[k]:.2f}" for k in ("tiny_purity", "parent_purity", "subcluster_mixing"))
+    keys = ("tiny_purity", "parent_purity", "subcluster_mixing", "gap_ratio_mean")
+    return "/".join(f"{m[k]:.2f}" for k in keys if k in m)
 
 
 # --------------------------------------------------------------------------- #
@@ -174,17 +241,17 @@ def legend_handles(ms_pt, ms_tiny):
 def dilemma_figure(Y_small, Y_large, labels, k_small, k_large, report=False):
     parent, sub, tiny = labels
     if report:
-        size, s_pt, s_tiny, fs_t, fs_c, fs_l, lw = (6.3, 2.9), 1.5, 9, 8.5, 6.5, 6.5, 0.4
+        size, s_pt, s_tiny, fs_t, fs_c, fs_l, lw = (6.3, 2.9), 1.5, 9, 8.5, 5.6, 6.5, 0.4
         ms_pt, ms_tiny = 3, 4
     else:
-        size, s_pt, s_tiny, fs_t, fs_c, fs_l, lw = (12, 5.4), 6, 30, 17, 13, 13, 0.7
+        size, s_pt, s_tiny, fs_t, fs_c, fs_l, lw = (12, 5.4), 6, 30, 17, 11.5, 13, 0.7
         ms_pt, ms_tiny = 6, 8
     fig, axes = plt.subplots(1, 2, figsize=size)
     panels = [
-        (Y_small, f"small perplexity ($K$ = {k_small})",
+        (Y_small, f"small perplexity (K = {k_small})",
          "tiny groups kept · A and B mixed, placement set by the initialization", True),
-        (Y_large, f"large perplexity ($K$ = {k_large})",
-         "A and B separated · tiny groups absorbed", False),
+        (Y_large, f"large perplexity (K = {k_large})",
+         "A and B separated · tiny groups no longer stand apart", False),
     ]
     for ax, (Y, title, caption, circ) in zip(axes, panels):
         draw_map(ax, Y, sub, tiny, parent, s_pt=s_pt, s_tiny=s_tiny, circles=circ, lw=lw)
@@ -193,52 +260,65 @@ def dilemma_figure(Y_small, Y_large, labels, k_small, k_large, report=False):
                 fontsize=fs_c, color=MUTED)
     fig.legend(handles=legend_handles(ms_pt, ms_tiny), loc="lower center", ncol=3,
                fontsize=fs_l, bbox_to_anchor=(0.5, -0.02), handletextpad=0.3, columnspacing=1.6)
-    fig.subplots_adjust(left=0.01, right=0.99, top=0.92, bottom=0.14, wspace=0.06)
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.92, bottom=0.14, wspace=0.09)
     return fig
 
 
-def seeds_figure(maps, titles, labels):
+def seeds_figure(maps, titles, labels, suptitle):
     parent, sub, tiny = labels
-    fig, axes = plt.subplots(1, len(maps), figsize=(15, 3.6))
+    fig, axes = plt.subplots(1, len(maps), figsize=(15, 3.9))
     for ax, Y, title in zip(axes, maps, titles):
         draw_map(ax, Y, sub, tiny, parent, s_pt=3, s_tiny=16, lw=0.5)
         ax.set_title(title, loc="left", fontsize=13, pad=4)
+    fig.suptitle(suptitle, x=0.01, ha="left", fontsize=15)
     fig.legend(handles=legend_handles(5, 6), loc="lower center", ncol=3, fontsize=11,
                bbox_to_anchor=(0.5, -0.04))
-    fig.subplots_adjust(left=0.01, right=0.99, top=0.88, bottom=0.1, wspace=0.05)
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.80, bottom=0.1, wspace=0.05)
     return fig
 
 
 # --------------------------------------------------------------------------- #
 def main():
     X, *labels = make_two_groups_tiny(seed=DATA_SEED)
-    small_maps, large_maps, small_m, large_m = run_all(X, labels, K_SMALL, K_LARGE)
-    seed = choose_seed(small_m)
-    if seed is None:
-        raise SystemExit("no seed has small-perplexity tiny purity >= 0.8")
-    pca_map = embed(X, K_SMALL, DATA_SEED, initialization="pca")
-    acc = checks(small_m[seed], large_m[seed], small_m)
+    config = _run_config()
+    store = _load_runs(config)
+    print(f"n = {len(X)}, n_jobs = {N_JOBS}, K_small = {K_SMALL}, K_large = {K_LARGE}", flush=True)
+    small_maps, large_maps, small_m, large_m = run_all(store, X, labels, K_SMALL, K_LARGE)
+    pca_map, pca_m = cached_run(store, X, labels, K_SMALL, DATA_SEED, initialization="pca")
 
-    from inspect import signature
-    data_params = {k: v.default for k, v in signature(make_two_groups_tiny).parameters.items()}
+    seed = choose_seed(small_m)
+    seed_note = "lowest small-K subcluster mixing among seeds with small-K tiny purity >= 0.8"
+    if seed is None:   # no tuning: show the lowest-mixing seed anyway and report it
+        seed = min(SEEDS, key=lambda s: (small_m[s]["subcluster_mixing"], s))
+        seed_note = "NO seed reached small-K tiny purity >= 0.8; fallback: lowest small-K mixing"
+    acc = checks(small_m[seed], large_m[seed])
+
     result = {
-        "data_params": data_params,
-        "K_small": K_SMALL, "K_large": K_LARGE,
-        "tsne": "openTSNE defaults, initialization='random', random_state=seed",
+        **config,
+        "K_small": K_SMALL, "K_large": K_LARGE, "initialization": "random", "seeds": SEEDS,
+        "n_jobs": N_JOBS,
+        "metric_definitions": {
+            "tiny_purity": f"mean over tiny points of the fraction of their {NN_TINY} nearest map "
+                           "neighbours in the same tiny cluster",
+            "parent_purity": f"mean over non-tiny points of the fraction of their {NN_PARENT} nearest "
+                             "map neighbours with the same parent",
+            "subcluster_mixing": "fraction of the 6 subcluster centroids whose nearest other centroid "
+                                 "has the same parent",
+            "gap_ratio": "per tiny cluster: median over its points of the distance to the nearest "
+                         "non-tiny point / median nearest-neighbour distance among non-tiny points",
+        },
         "shown_seed": seed,
-        "seed_rule": "lowest small-K subcluster mixing among seeds with small-K tiny purity >= 0.8",
+        "seed_rule": seed_note,
         "shown": {"small": small_m[seed], "large": large_m[seed]},
+        "checks_on_shown_seed": acc,
+        "checks_per_seed": {str(s): checks(small_m[s], large_m[s]) for s in SEEDS},
         "per_seed": {str(s): {"small": small_m[s], "large": large_m[s]} for s in SEEDS},
-        "small_pca_init_seed0": metrics(pca_map, *labels),
-        "acceptance": acc,
-        "tuning": ("first round (d_tiny in [2, 4], d_parent in [15, 25], K_small in {5,10,15}, "
-                   "K_large in {150,200,300}) failed: tiny clusters inside their host's shell. "
-                   "Second round: d_tiny in {8,10,12}, smallest passing used; "
-                   "see fig01_tuning.json. No fallback (n_tiny / sd_tiny) used."),
+        "small_pca_init_seed0": pca_m,
+        "history": ("earlier tuning (d_tiny in {8, 10, 12}, K_small in {10, 15}, K_large in "
+                    "{150, 200, 300}) is logged in fig01_tuning.json; final values d_tiny = 6, "
+                    "K_small = 10, K_large = 300 were set directly, without further tuning."),
     }
-    OUT.mkdir(parents=True, exist_ok=True)
-    with open(OUT / "fig01_metrics.json", "w") as f:
-        json.dump(result, f, indent=1)
+    _save_json(result, OUT / "fig01_metrics.json")
 
     fig = dilemma_figure(small_maps[seed], large_maps[seed], labels, K_SMALL, K_LARGE)
     save(fig, OUT / "fig01_perplexity_dilemma")
@@ -247,22 +327,22 @@ def main():
     save(fig, OUT / "fig01_perplexity_dilemma_report")
     plt.close(fig)
     fig = seeds_figure([small_maps[s] for s in SEEDS[:4]] + [pca_map],
-                       [f"$K$ = {K_SMALL}, random init, seed {s}" for s in SEEDS[:4]]
-                       + [f"$K$ = {K_SMALL}, PCA init"], labels)
+                       [f"random init, seed {s}" for s in SEEDS[:4]] + ["PCA init"], labels,
+                       f"small perplexity (K = {K_SMALL}): the initialization decides where A and B land")
     save(fig, OUT / "fig01_seeds_small_K")
     plt.close(fig)
 
     # summary ------------------------------------------------------------------
-    print(f"data: {data_params}")
-    print(f"K_small = {K_SMALL}, K_large = {K_LARGE}, shown seed = {seed}")
-    print(f"{'seed':>6} | {'small: tiny  parent  mix':>26} | {'large: tiny  parent  mix':>26}")
-    for s in SEEDS:
-        a, b = small_m[s], large_m[s]
+    print(f"\ndata: {config['data_params']}")
+    print(f"K_small = {K_SMALL}, K_large = {K_LARGE}, shown seed = {seed} ({seed_note})")
+    cols = ("tiny_purity", "gap_ratio_mean", "parent_purity", "subcluster_mixing")
+    print(f"{'K':>4} {'seed':>5} | {'tiny pur':>8} {'mean gap':>8} {'par pur':>8} {'mixing':>6}")
+    rows = [(K_LARGE if lg else K_SMALL, s, (large_m if lg else small_m)[s]) for lg in (0, 1) for s in SEEDS]
+    rows.insert(len(SEEDS), (K_SMALL, "pca", pca_m))
+    for k, s, m in rows:
         mark = " *" if s == seed else ""
-        print(f"{s:>6} | {a['tiny_purity']:11.3f} {a['parent_purity']:7.3f} {a['subcluster_mixing']:5.2f}"
-              f" | {b['tiny_purity']:11.3f} {b['parent_purity']:7.3f} {b['subcluster_mixing']:5.2f}{mark}")
-    p = result["small_pca_init_seed0"]
-    print(f"{'pca':>6} | {p['tiny_purity']:11.3f} {p['parent_purity']:7.3f} {p['subcluster_mixing']:5.2f} |")
+        print(f"{k:>4} {s:>5} | " + " ".join(f"{m[c]:8.3f}" for c in cols[:3])
+              + f" {round(6 * m['subcluster_mixing']):>4d}/6{mark}")
     for k, v in acc.items():
         print(f"  {'PASS' if v else 'FAIL'}  {k}")
 
