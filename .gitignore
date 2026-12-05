@@ -1,2 +1,6 @@
 # zip bundles of results (downloaded locally, not tracked)
 *.zip
+
+# Python bytecode
+__pycache__/
+*.pyc
