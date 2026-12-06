@@ -1,0 +1,193 @@
+{
+ "setting": {
+  "K_s": 10,
+  "K_l": 300,
+  "alpha": 0.5,
+  "alpha_is": "weight on the SMALL scale",
+  "n": 932,
+  "affinities": "exact dense conditional rows over all n - 1 neighbours (binary search on each sigma_i, |H - log K| < 1e-10)"
+ },
+ "Perp_i": {
+  "definition": "exp(H(pbar_{.|i})), pbar = alpha p^s + (1 - alpha) p^l, natural log",
+  "median": 84.82949381062771,
+  "min": 77.02617852950193,
+  "max": 91.19601671679611,
+  "mean": 84.72676432092591,
+  "median_tiny_points": 81.21257754188733,
+  "median_subcluster_points": 84.96833801340551
+ },
+ "K_s^alpha_K_l^(1-alpha)": 54.77225575051662,
+ "mean_Perp_i_over_geometric": 1.5468920014331664,
+ "mean_exp_JS_i": 1.5468920014311194,
+ "exp_JS_i_min_max": [
+  1.4062991832801073,
+  1.6650038503611744
+ ],
+ "identity_check_max_abs(Perp_i/geo - e^JS_i)": 1.491080592330718e-10,
+ "K_eff": 85,
+ "K_eff_rule": "median of Perp_i, rounded",
+ "P_mix_equals_alpha_Ps_plus_(1-alpha)_Pl_max_abs_diff": 5.421010862427522e-20,
+ "ratio_colour_limit_log10": 2.846414459684923,
+ "ratio_colour_limit_rule": "99th percentile of |log10(P_mix/P_eff)| over pairs with both > 1e-12",
+ "ratio_panel_masking": "pairs with both P_mix and P_eff < 1e-09 (the colour floor of panels 1-2) shown neutral grey; other values clipped to the limits",
+ "block_order": [
+  "A1",
+  "A2",
+  "A3",
+  "B1",
+  "B2",
+  "B3"
+ ],
+ "tiny_group_hosts": {
+  "0": "A2",
+  "1": "A1",
+  "2": "B1",
+  "3": "B3"
+ },
+ "pair_categories": "relative to point i: own tiny group (i, j in the same tiny group); tiny group <-> host subcluster (one in a tiny group, the other in its host subcluster); own subcluster (both in the same subcluster); rest of own group (same parent otherwise); other group (different parent)",
+ "ratio_by_block": {
+  "own tiny group": {
+   "n_pairs": 224,
+   "mass_mix": 0.01862551022567336,
+   "mass_eff": 0.016192955249143645,
+   "mass_ratio_mix_over_eff": 1.1502230407669631,
+   "mean_log10_ratio": 0.059284801525854657,
+   "median_log10_ratio": 0.06111556156762887,
+   "n_pairs_with_both_gt_1e-12": 224
+  },
+  "tiny group <-> host subcluster": {
+   "n_pairs": 9600,
+   "mass_mix": 0.05092800777417496,
+   "mass_eff": 0.06664808704255265,
+   "mass_ratio_mix_over_eff": 0.7641330761925555,
+   "mean_log10_ratio": -0.163910845417054,
+   "median_log10_ratio": -0.20557854302699052,
+   "n_pairs_with_both_gt_1e-12": 9600
+  },
+  "own subcluster": {
+   "n_pairs": 134100,
+   "mass_mix": 0.7841216758083411,
+   "mass_eff": 0.8785799224667963,
+   "mass_ratio_mix_over_eff": 0.892487587932531,
+   "mean_log10_ratio": -0.04222779147940602,
+   "median_log10_ratio": -0.10617365944319213,
+   "n_pairs_with_both_gt_1e-12": 134100
+  },
+  "rest of own group": {
+   "n_pairs": 289456,
+   "mass_mix": 0.14630220154882623,
+   "mass_eff": 0.03857903366002892,
+   "mass_ratio_mix_over_eff": 3.792272321750958,
+   "mean_log10_ratio": 1.2732758685375656,
+   "median_log10_ratio": 1.2257002026441786,
+   "n_pairs_with_both_gt_1e-12": 289456
+  },
+  "other group": {
+   "n_pairs": 434312,
+   "mass_mix": 2.2604642984243166e-05,
+   "mass_eff": 1.5814785603118593e-09,
+   "mass_ratio_mix_over_eff": 14293.36037270442,
+   "mean_log10_ratio": 2.638774897951996,
+   "median_log10_ratio": 2.6353609749777505,
+   "n_pairs_with_both_gt_1e-12": 190
+  }
+ },
+ "map_at_K_eff": {
+  "tsne": "openTSNE defaults (as fig01), random init, random_state = seed; runs in fig04_runs.json",
+  "K_eff": 85,
+  "per_seed": {
+   "0": {
+    "tiny_purity": 0.7875,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 1.0,
+    "gap_ratio": [
+     0.5519325980780083,
+     0.6608595342917297,
+     0.47559853551111886,
+     0.5761968019185385
+    ],
+    "gap_ratio_mean": 0.5661468674498489,
+    "tiny_groups_kept": false,
+    "AB_separated": true,
+    "wins": false
+   },
+   "1": {
+    "tiny_purity": 0.91875,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 1.0,
+    "gap_ratio": [
+     1.3678501911982583,
+     1.2401622806158954,
+     1.2387605021751062,
+     0.5769284731999291
+    ],
+    "gap_ratio_mean": 1.105925361797297,
+    "tiny_groups_kept": false,
+    "AB_separated": true,
+    "wins": false
+   },
+   "2": {
+    "tiny_purity": 0.85625,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 1.0,
+    "gap_ratio": [
+     0.8526702286947905,
+     0.531396702968838,
+     1.1903902826284087,
+     1.0466866759110267
+    ],
+    "gap_ratio_mean": 0.905285972550766,
+    "tiny_groups_kept": false,
+    "AB_separated": true,
+    "wins": false
+   },
+   "3": {
+    "tiny_purity": 0.86875,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 1.0,
+    "gap_ratio": [
+     0.47606063136775784,
+     0.9447127667407228,
+     1.21931215080201,
+     0.7155384840227924
+    ],
+    "gap_ratio_mean": 0.8389060082333207,
+    "tiny_groups_kept": false,
+    "AB_separated": true,
+    "wins": false
+   },
+   "4": {
+    "tiny_purity": 0.875,
+    "parent_purity": 1.0,
+    "subcluster_mixing": 1.0,
+    "gap_ratio": [
+     1.4577012898111184,
+     0.6262256672916537,
+     0.7978215538859988,
+     0.8315317171852626
+    ],
+    "gap_ratio_mean": 0.9283200570435084,
+    "tiny_groups_kept": false,
+    "AB_separated": true,
+    "wins": false
+   }
+  },
+  "n_tiny_groups_kept": 0,
+  "n_AB_separated": 5,
+  "n_wins": 0,
+  "tiny_purity_mean": 0.8612500000000001,
+  "gap_ratio_mean_mean": 0.8689168534149483,
+  "parent_purity_mean": 1.0,
+  "subcluster_mixing_mean": 1.0,
+  "multiscale_alpha_0.5_same_seeds": {
+   "n_tiny_groups_kept": 5,
+   "n_AB_separated": 5,
+   "n_wins": 5,
+   "tiny_purity_mean": 0.985,
+   "gap_ratio_mean_mean": 1.997345943886971,
+   "parent_purity_mean": 1.0,
+   "subcluster_mixing_mean": 1.0
+  },
+  "win_rule": "tiny groups kept: tiny purity >= 0.8 and mean gap >= 1.8; A/B separated: parent purity >= 0.98 and mixing 6/6 (as fig05)"
+ }
+}
