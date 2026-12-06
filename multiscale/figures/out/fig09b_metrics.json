@@ -1,0 +1,36 @@
+{
+ "selected_point": 902,
+ "K_eff": 95,
+ "perplexity_exp_H": {
+  "multiscale": 95.25617739783875,
+  "one_perplexity": 95.00000000484137
+ },
+ "difference": "d_j = (p_mix - p_eff) / max_j |p_mix - p_eff|",
+ "max_abs_difference": 0.04625092199996522,
+ "argmax_abs_difference_category": "own tiny group",
+ "mass_moved_total_variation": 0.39682279506878737,
+ "share_change_multiscale_minus_one_perplexity": {
+  "own tiny group": 0.23527255801946645,
+  "host subcluster": -0.34228931513816596,
+  "rest of group A": 0.10698677608839931,
+  "group B": 2.9981030300023195e-05
+ },
+ "mass_shares": {
+  "multiscale": {
+   "own tiny group": 0.45745916236137474,
+   "host subcluster": 0.43552406797802645,
+   "rest of group A": 0.10698678863029865,
+   "group B": 2.9981030300023195e-05
+  },
+  "one_perplexity": {
+   "own tiny group": 0.2221866043419083,
+   "host subcluster": 0.7778133831161924,
+   "rest of group A": 1.2541899333899026e-08,
+   "group B": 8.09838777643211e-43
+  }
+ },
+ "n_group_A_points": {
+  "multiscale_higher": 369,
+  "one_perplexity_higher": 96
+ }
+}

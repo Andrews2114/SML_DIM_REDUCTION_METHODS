@@ -1,0 +1,630 @@
+{
+ "data": "make_two_groups_tiny_2d() defaults (932 points in the plane)",
+ "selected_point": {
+  "index": 902,
+  "xy": [
+   -7.8172,
+   -4.6036
+  ],
+  "tiny_group": 0,
+  "host_subcluster": 1
+ },
+ "rows": "exact dense p_{j|i}, sigma_i by binary search to exp(H) = K (natural log); multiscale = 0.5 p(K = 10) + 0.5 p(K = 300)",
+ "K_eff": 95,
+ "K_eff_definition": "exp(H) of the multiscale row, rounded",
+ "categories": "own tiny group (i excluded), host subcluster (nearest centre to the tiny group's centre), rest of group A (other subclusters + the other tiny group), group B",
+ "panels": {
+  "K = 5": {
+   "perplexity_exp_H": 4.9999999996946345,
+   "mass_shares": {
+    "own tiny group": 0.9998359627163328,
+    "host subcluster": 0.00016403728366725732,
+    "rest of group A": 3.7404469908901212e-264,
+    "group B": 0.0
+   },
+   "max_p": 0.31032534533384554,
+   "n_group_A_points_below_1e-6": 456
+  },
+  "K = 10": {
+   "perplexity_exp_H": 10.00000000000006,
+   "mass_shares": {
+    "own tiny group": 0.8730737259262522,
+    "host subcluster": 0.12692627407374774,
+    "rest of group A": 7.767811411410988e-41,
+    "group B": 6.320121195959612e-240
+   },
+   "max_p": 0.15245538279032478,
+   "n_group_A_points_below_1e-6": 394
+  },
+  "K = 30": {
+   "perplexity_exp_H": 29.999999998639332,
+   "mass_shares": {
+    "own tiny group": 0.5446915382851067,
+    "host subcluster": 0.4553084617148933,
+    "rest of group A": 2.073031938598149e-17,
+    "group B": 1.2130777808168288e-96
+   },
+   "max_p": 0.08483893220609452,
+   "n_group_A_points_below_1e-6": 311
+  },
+  "K = 300": {
+   "perplexity_exp_H": 300.0000000041846,
+   "mass_shares": {
+    "own tiny group": 0.04184459879649735,
+    "host subcluster": 0.7441218618823052,
+    "rest of group A": 0.2139735772605973,
+    "group B": 5.996206060004639e-05
+   },
+   "max_p": 0.005997301980548621,
+   "n_group_A_points_below_1e-6": 0
+  },
+  "K = 95": {
+   "perplexity_exp_H": 95.00000000484137,
+   "mass_shares": {
+    "own tiny group": 0.2221866043419083,
+    "host subcluster": 0.7778133831161924,
+    "rest of group A": 1.2541899333899026e-08,
+    "group B": 8.09838777643211e-43
+   },
+   "max_p": 0.03297542038547148,
+   "n_group_A_points_below_1e-6": 308
+  },
+  "multiscale": {
+   "perplexity_exp_H": 95.25617739783875,
+   "mass_shares": {
+    "own tiny group": 0.45745916236137474,
+    "host subcluster": 0.43552406797802645,
+    "rest of group A": 0.10698678863029865,
+    "group B": 2.9981030300023195e-05
+   },
+   "max_p": 0.0792263423854367,
+   "n_group_A_points_below_1e-6": 0
+  }
+ },
+ "exploration": {
+  "question": "which alpha / K_l / group distance makes the multiscale row differ most from the single row of the same perplexity (K_eff)?",
+  "total_variation": "0.5 * sum_j |p_mix - p_K_eff|",
+  "runs": [
+   {
+    "group_dist": 24.0,
+    "K_s": 10,
+    "K_l": 300,
+    "alpha": 0.3,
+    "K_eff": 172,
+    "multiscale": {
+     "own tiny group": 0.29121333693542384,
+     "host subcluster": 0.5589631855397379,
+     "rest of group A": 0.1497815040824181,
+     "group B": 4.197344242003248e-05
+    },
+    "single_K_eff": {
+     "own tiny group": 0.06522734489552372,
+     "host subcluster": 0.912768428807572,
+     "rest of group A": 0.022004225824472895,
+     "group B": 4.724314091493724e-10
+    },
+    "total_variation": 0.36663640038527934
+   },
+   {
+    "group_dist": 24.0,
+    "K_s": 10,
+    "K_l": 300,
+    "alpha": 0.5,
+    "K_eff": 95,
+    "multiscale": {
+     "own tiny group": 0.45745916236137474,
+     "host subcluster": 0.43552406797802645,
+     "rest of group A": 0.10698678863029865,
+     "group B": 2.9981030300023195e-05
+    },
+    "single_K_eff": {
+     "own tiny group": 0.2221866043419083,
+     "host subcluster": 0.7778133831161924,
+     "rest of group A": 1.2541899333899026e-08,
+     "group B": 8.09838777643211e-43
+    },
+    "total_variation": 0.39682279506878737
+   },
+   {
+    "group_dist": 24.0,
+    "K_s": 10,
+    "K_l": 300,
+    "alpha": 0.7,
+    "K_eff": 46,
+    "multiscale": {
+     "own tiny group": 0.6237049877873257,
+     "host subcluster": 0.31208495041631495,
+     "rest of group A": 0.06419207317817921,
+     "group B": 1.7988618180013924e-05
+    },
+    "single_K_eff": {
+     "own tiny group": 0.42502654266376794,
+     "host subcluster": 0.5749734573361633,
+     "rest of group A": 6.866908492916291e-14,
+     "group B": 6.842224858845507e-75
+    },
+    "total_variation": 0.336294140388046
+   },
+   {
+    "group_dist": 24.0,
+    "K_s": 10,
+    "K_l": 150,
+    "alpha": 0.3,
+    "K_eff": 99,
+    "multiscale": {
+     "own tiny group": 0.32021733607663194,
+     "host subcluster": 0.6784740716831872,
+     "rest of group A": 0.0013085922401786724,
+     "group B": 2.1710628019128316e-15
+    },
+    "single_K_eff": {
+     "own tiny group": 0.2103684356266353,
+     "host subcluster": 0.7896315373658214,
+     "rest of group A": 2.7007543397581284e-08,
+     "group B": 7.188850026630531e-41
+    },
+    "total_variation": 0.20912545809463076
+   },
+   {
+    "group_dist": 24.0,
+    "K_s": 10,
+    "K_l": 150,
+    "alpha": 0.5,
+    "K_eff": 63,
+    "multiscale": {
+     "own tiny group": 0.4781763046050948,
+     "host subcluster": 0.5208889866519189,
+     "rest of group A": 0.0009347087429847661,
+     "group B": 1.5507591442234512e-15
+    },
+    "single_K_eff": {
+     "own tiny group": 0.3375721178204288,
+     "host subcluster": 0.6624278821670486,
+     "rest of group A": 1.2522531429687775e-11,
+     "group B": 6.0847187312209505e-61
+    },
+    "total_variation": 0.26368399277289867
+   },
+   {
+    "group_dist": 24.0,
+    "K_s": 10,
+    "K_l": 150,
+    "alpha": 0.7,
+    "K_eff": 35,
+    "multiscale": {
+     "own tiny group": 0.6361352731335578,
+     "host subcluster": 0.3633039016206504,
+     "rest of group A": 0.0005608252457908597,
+     "group B": 9.304554865340707e-16
+    },
+    "single_K_eff": {
+     "own tiny group": 0.501324905259313,
+     "host subcluster": 0.4986750947406864,
+     "rest of group A": 4.791196591349794e-16,
+     "group B": 3.194086367246428e-88
+    },
+    "total_variation": 0.2479448268439966
+   },
+   {
+    "group_dist": 24.0,
+    "K_s": 10,
+    "K_l": 100,
+    "alpha": 0.3,
+    "K_eff": 65,
+    "multiscale": {
+     "own tiny group": 0.4071558674271501,
+     "host subcluster": 0.5928441096914585,
+     "rest of group A": 2.288139114358593e-08,
+     "group B": 1.5264283462011604e-40
+    },
+    "single_K_eff": {
+     "own tiny group": 0.32887028333445273,
+     "host subcluster": 0.6711297166447596,
+     "rest of group A": 2.0787742525419117e-11,
+     "group B": 1.3667437835581601e-59
+    },
+    "total_variation": 0.1264918994270852
+   },
+   {
+    "group_dist": 24.0,
+    "K_s": 10,
+    "K_l": 100,
+    "alpha": 0.5,
+    "K_eff": 44,
+    "multiscale": {
+     "own tiny group": 0.5402752555697508,
+     "host subcluster": 0.45972472808639836,
+     "rest of group A": 1.6343850816847094e-08,
+     "group B": 1.0903059615722572e-40
+    },
+    "single_K_eff": {
+     "own tiny group": 0.4374019175470782,
+     "host subcluster": 0.5625980824528898,
+     "rest of group A": 3.182839618476447e-14,
+     "group B": 5.892556367714102e-77
+    },
+    "total_variation": 0.1693528470251338
+   },
+   {
+    "group_dist": 24.0,
+    "K_s": 10,
+    "K_l": 100,
+    "alpha": 0.7,
+    "K_eff": 27,
+    "multiscale": {
+     "own tiny group": 0.6733946437123512,
+     "host subcluster": 0.3266053464813381,
+     "rest of group A": 9.806310490108257e-09,
+     "group B": 6.541835769433546e-41
+    },
+    "single_K_eff": {
+     "own tiny group": 0.574534493173321,
+     "host subcluster": 0.42546550682667916,
+     "rest of group A": 1.975104897369176e-18,
+     "group B": 6.144727268727949e-103
+    },
+    "total_variation": 0.17000116928739864
+   },
+   {
+    "group_dist": 18.0,
+    "K_s": 10,
+    "K_l": 300,
+    "alpha": 0.3,
+    "K_eff": 172,
+    "multiscale": {
+     "own tiny group": 0.29151575469858093,
+     "host subcluster": 0.5622520274455034,
+     "rest of group A": 0.14459639583544026,
+     "group B": 0.001635822020475464
+    },
+    "single_K_eff": {
+     "own tiny group": 0.0652294257564224,
+     "host subcluster": 0.9127705386263474,
+     "rest of group A": 0.02199759765628248,
+     "group B": 2.4379609476909554e-06
+    },
+    "total_variation": 0.3634421922712947
+   },
+   {
+    "group_dist": 18.0,
+    "K_s": 10,
+    "K_l": 300,
+    "alpha": 0.5,
+    "K_eff": 95,
+    "multiscale": {
+     "own tiny group": 0.4576751750493441,
+     "host subcluster": 0.43787324076785894,
+     "rest of group A": 0.10328313988245733,
+     "group B": 0.0011684443003396171
+    },
+    "single_K_eff": {
+     "own tiny group": 0.2221866043419083,
+     "host subcluster": 0.7778133831161924,
+     "rest of group A": 1.2541899333899026e-08,
+     "group B": 3.5513095902395982e-25
+    },
+    "total_variation": 0.39499478540485283
+   },
+   {
+    "group_dist": 18.0,
+    "K_s": 10,
+    "K_l": 300,
+    "alpha": 0.7,
+    "K_eff": 46,
+    "multiscale": {
+     "own tiny group": 0.6238345954001072,
+     "host subcluster": 0.3134944540902144,
+     "rest of group A": 0.06196988392947441,
+     "group B": 0.0007010665802037704
+    },
+    "single_K_eff": {
+     "own tiny group": 0.42502654266376794,
+     "host subcluster": 0.5749734573361633,
+     "rest of group A": 6.866908492916291e-14,
+     "group B": 3.3538883647907793e-43
+    },
+    "total_variation": 0.3354540796547539
+   },
+   {
+    "group_dist": 18.0,
+    "K_s": 10,
+    "K_l": 150,
+    "alpha": 0.3,
+    "K_eff": 99,
+    "multiscale": {
+     "own tiny group": 0.3202173424983256,
+     "host subcluster": 0.6784740655116646,
+     "rest of group A": 0.001308590637424606,
+     "group B": 1.3525849405371262e-09
+    },
+    "single_K_eff": {
+     "own tiny group": 0.2103684356266353,
+     "host subcluster": 0.7896315373658214,
+     "rest of group A": 2.7007543397581284e-08,
+     "group B": 4.405202597522845e-24
+    },
+    "total_variation": 0.20912544673589062
+   },
+   {
+    "group_dist": 18.0,
+    "K_s": 10,
+    "K_l": 150,
+    "alpha": 0.5,
+    "K_eff": 63,
+    "multiscale": {
+     "own tiny group": 0.4781763091920189,
+     "host subcluster": 0.5208889822436884,
+     "rest of group A": 0.0009347075981604329,
+     "group B": 9.661321003836616e-10
+    },
+    "single_K_eff": {
+     "own tiny group": 0.3375721178204288,
+     "host subcluster": 0.6624278821670486,
+     "rest of group A": 1.2522531429687775e-11,
+     "group B": 2.3560821748212766e-35
+    },
+    "total_variation": 0.26368398425593476
+   },
+   {
+    "group_dist": 18.0,
+    "K_s": 10,
+    "K_l": 150,
+    "alpha": 0.7,
+    "K_eff": 35,
+    "multiscale": {
+     "own tiny group": 0.6361352758857122,
+     "host subcluster": 0.36330389897571225,
+     "rest of group A": 0.0005608245588962599,
+     "group B": 5.796792602301971e-10
+    },
+    "single_K_eff": {
+     "own tiny group": 0.501324905259313,
+     "host subcluster": 0.4986750947406864,
+     "rest of group A": 4.791196591349794e-16,
+     "group B": 1.0393556837309821e-50
+    },
+    "total_variation": 0.2479448210510892
+   },
+   {
+    "group_dist": 18.0,
+    "K_s": 10,
+    "K_l": 100,
+    "alpha": 0.3,
+    "K_eff": 65,
+    "multiscale": {
+     "own tiny group": 0.4071558674271501,
+     "host subcluster": 0.5928441096914585,
+     "rest of group A": 2.288139114358593e-08,
+     "group B": 5.74904072035768e-24
+    },
+    "single_K_eff": {
+     "own tiny group": 0.32887028333445273,
+     "host subcluster": 0.6711297166447596,
+     "rest of group A": 2.0787742525419117e-11,
+     "group B": 1.3544658703772668e-34
+    },
+    "total_variation": 0.1264918994270852
+   },
+   {
+    "group_dist": 18.0,
+    "K_s": 10,
+    "K_l": 100,
+    "alpha": 0.5,
+    "K_eff": 44,
+    "multiscale": {
+     "own tiny group": 0.5402752555697508,
+     "host subcluster": 0.45972472808639836,
+     "rest of group A": 1.6343850816847094e-08,
+     "group B": 4.106457657398343e-24
+    },
+    "single_K_eff": {
+     "own tiny group": 0.4374019175470782,
+     "host subcluster": 0.5625980824528898,
+     "rest of group A": 3.182839618476447e-14,
+     "group B": 2.3069831012169165e-44
+    },
+    "total_variation": 0.1693528470251338
+   },
+   {
+    "group_dist": 18.0,
+    "K_s": 10,
+    "K_l": 100,
+    "alpha": 0.7,
+    "K_eff": 27,
+    "multiscale": {
+     "own tiny group": 0.6733946437123512,
+     "host subcluster": 0.3266053464813381,
+     "rest of group A": 9.806310490108257e-09,
+     "group B": 2.4638745944390066e-24
+    },
+    "single_K_eff": {
+     "own tiny group": 0.574534493173321,
+     "host subcluster": 0.42546550682667916,
+     "rest of group A": 1.975104897369176e-18,
+     "group B": 5.239519406717967e-59
+    },
+    "total_variation": 0.17000116928739864
+   },
+   {
+    "group_dist": 15.0,
+    "K_s": 10,
+    "K_l": 300,
+    "alpha": 0.3,
+    "K_eff": 172,
+    "multiscale": {
+     "own tiny group": 0.2921240402320547,
+     "host subcluster": 0.5682321277097311,
+     "rest of group A": 0.13313466627433657,
+     "group B": 0.0065091657838775374
+    },
+    "single_K_eff": {
+     "own tiny group": 0.06527574028338312,
+     "host subcluster": 0.9128006922921346,
+     "rest of group A": 0.021846120371055423,
+     "group B": 7.744705342676501e-05
+    },
+    "total_variation": 0.35771726595450354
+   },
+   {
+    "group_dist": 15.0,
+    "K_s": 10,
+    "K_l": 300,
+    "alpha": 0.5,
+    "K_eff": 95,
+    "multiscale": {
+     "own tiny group": 0.45810966471611114,
+     "host subcluster": 0.44214474095659306,
+     "rest of group A": 0.0950961901959547,
+     "group B": 0.004649404131341099
+    },
+    "single_K_eff": {
+     "own tiny group": 0.2221866043419083,
+     "host subcluster": 0.7778133831161924,
+     "rest of group A": 1.2541899333899026e-08,
+     "group B": 3.1186408243600514e-18
+    },
+    "total_variation": 0.39156348764980253
+   },
+   {
+    "group_dist": 15.0,
+    "K_s": 10,
+    "K_l": 300,
+    "alpha": 0.7,
+    "K_eff": 46,
+    "multiscale": {
+     "own tiny group": 0.6240952892001674,
+     "host subcluster": 0.31605735420345493,
+     "rest of group A": 0.05705771411757282,
+     "group B": 0.0027896424788046597
+    },
+    "single_K_eff": {
+     "own tiny group": 0.42502654266376794,
+     "host subcluster": 0.5749734573361633,
+     "rest of group A": 6.866908492916291e-14,
+     "group B": 9.66530894553794e-31
+    },
+    "total_variation": 0.33384748785833457
+   },
+   {
+    "group_dist": 15.0,
+    "K_s": 10,
+    "K_l": 150,
+    "alpha": 0.3,
+    "K_eff": 99,
+    "multiscale": {
+     "own tiny group": 0.3202183968208587,
+     "host subcluster": 0.6784729753149426,
+     "rest of group A": 0.0013083257721020183,
+     "group B": 3.0209209680477453e-07
+    },
+    "single_K_eff": {
+     "own tiny group": 0.2103684356266353,
+     "host subcluster": 0.7896315373658214,
+     "rest of group A": 2.7007543397581284e-08,
+     "group B": 1.7916552826247675e-17
+    },
+    "total_variation": 0.20912361039112393
+   },
+   {
+    "group_dist": 15.0,
+    "K_s": 10,
+    "K_l": 150,
+    "alpha": 0.5,
+    "K_eff": 63,
+    "multiscale": {
+     "own tiny group": 0.4781770622795425,
+     "host subcluster": 0.5208882035317439,
+     "rest of group A": 0.0009345184086442988,
+     "group B": 2.1578006914626753e-07
+    },
+    "single_K_eff": {
+     "own tiny group": 0.3375721178204288,
+     "host subcluster": 0.6624278821670486,
+     "rest of group A": 1.2522531429687775e-11,
+     "group B": 2.713632121038197e-25
+    },
+    "total_variation": 0.26368260057002924
+   },
+   {
+    "group_dist": 15.0,
+    "K_s": 10,
+    "K_l": 150,
+    "alpha": 0.7,
+    "K_eff": 35,
+    "multiscale": {
+     "own tiny group": 0.6361357277382262,
+     "host subcluster": 0.36330343174854557,
+     "rest of group A": 0.0005607110451865794,
+     "group B": 1.2946804148776056e-07
+    },
+    "single_K_eff": {
+     "own tiny group": 0.501324905259313,
+     "host subcluster": 0.4986750947406864,
+     "rest of group A": 4.791196591349794e-16,
+     "group B": 5.823287955730985e-36
+    },
+    "total_variation": 0.2479438765692842
+   },
+   {
+    "group_dist": 15.0,
+    "K_s": 10,
+    "K_l": 100,
+    "alpha": 0.3,
+    "K_eff": 65,
+    "multiscale": {
+     "own tiny group": 0.4071558674271501,
+     "host subcluster": 0.5928441096914585,
+     "rest of group A": 2.288139114358593e-08,
+     "group B": 1.9331637256872526e-17
+    },
+    "single_K_eff": {
+     "own tiny group": 0.32887028333445273,
+     "host subcluster": 0.6711297166447596,
+     "rest of group A": 2.0787742525419117e-11,
+     "group B": 9.132676247577886e-25
+    },
+    "total_variation": 0.12649189942708522
+   },
+   {
+    "group_dist": 15.0,
+    "K_s": 10,
+    "K_l": 100,
+    "alpha": 0.5,
+    "K_eff": 44,
+    "multiscale": {
+     "own tiny group": 0.5402752555697508,
+     "host subcluster": 0.45972472808639836,
+     "rest of group A": 1.6343850816847094e-08,
+     "group B": 1.3808312326337521e-17
+    },
+    "single_K_eff": {
+     "own tiny group": 0.4374019175470782,
+     "host subcluster": 0.5625980824528898,
+     "rest of group A": 3.182839618476447e-14,
+     "group B": 1.5046393638751324e-31
+    },
+    "total_variation": 0.1693528470251338
+   },
+   {
+    "group_dist": 15.0,
+    "K_s": 10,
+    "K_l": 100,
+    "alpha": 0.7,
+    "K_eff": 27,
+    "multiscale": {
+     "own tiny group": 0.6733946437123512,
+     "host subcluster": 0.3266053464813381,
+     "rest of group A": 9.806310490108257e-09,
+     "group B": 8.284987395802513e-18
+    },
+    "single_K_eff": {
+     "own tiny group": 0.574534493173321,
+     "host subcluster": 0.42546550682667916,
+     "rest of group A": 1.975104897369176e-18,
+     "group B": 9.795822549099632e-42
+    },
+    "total_variation": 0.17000116928739867
+   }
+  ]
+ }
+}
