@@ -404,8 +404,9 @@ def _texts(fig):
         for axis in (ax.xaxis, ax.yaxis):
             for t in axis.majorTicks + axis.minorTicks:
                 every.update((id(t.label1), id(t.label2)))
-            for t in axis._update_ticks():
-                drawn.update((id(t.label1), id(t.label2)))
+            if ax.axison:                                   # axis("off"): no tick labels drawn
+                for t in axis._update_ticks():
+                    drawn.update((id(t.label1), id(t.label2)))
     return [t for t in fig.findobj(Text) if t.get_visible() and t.get_text().strip()
             and (id(t) not in every or id(t) in drawn)]
 
