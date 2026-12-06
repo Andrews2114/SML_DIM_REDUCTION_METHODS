@@ -134,7 +134,7 @@ def draw_rnx(fig, ax, data, fs):
         b = k <= BAND_K_MAX
         ax.fill_between(k[b], np.array(m["rnx_min"])[b], np.array(m["rnx_max"])[b], color=st["color"],
                         alpha=BAND_ALPHA, lw=0, zorder=2)
-        label = f"{st[fs['legend_names']]}\nAUC {m['auc_mean']:.2f}"
+        label = f"{st[fs['legend_names']]}{fs.get('auc_sep', chr(10))}AUC {m['auc_mean']:.2f}"
         ax.plot(k, m["rnx_mean"], color=st["color"], ls=st["ls"], lw=fs["lw"] * (1.25 if key == "K300" else 1),
                 label=label, zorder=3,
                 dash_capstyle="round", solid_capstyle="round")
@@ -144,19 +144,32 @@ def draw_rnx(fig, ax, data, fs):
     meaningful_grid(ax)
     ax.xaxis.grid(False, which="both")          # horizontal grid lines only
     # reference lines at the group sizes, labelled just above the plot area (the curves reach 1)
+    refs = []
     for kk, name in REF_K:
         ax.axvline(kk, color=MUTED, lw=0.6, ls="-", alpha=0.7, zorder=1)
-        ax.text(kk, 1.012, name, transform=ax.get_xaxis_transform(), ha="center", va="bottom",
-                fontsize=fs["ref"], color=MUTED)
+        refs.append(ax.text(kk, 1.012, name, transform=ax.get_xaxis_transform(), ha="center", va="bottom",
+                            fontsize=fs["ref"], color=MUTED))
+    # small figures: a reference label that would touch its left neighbour moves up one line
+    r = fig.canvas.get_renderer()
+    for left, right in zip(refs, refs[1:]):
+        if right.get_window_extent(r).x0 < left.get_window_extent(r).x1 + 2:
+            right.set_y(right.get_position()[1] + 1.25 * fs["ref"] / 72 * fig.dpi
+                        / ax.get_window_extent(r).height)
     ax.set_xlabel("neighbourhood size k", fontsize=fs["axis"])
     ax.set_ylabel("$R_{NX}(k)$", fontsize=fs["axis"])
     ax.tick_params(labelsize=fs["tick"])
     # white, borderless background: the k = 8 reference line passes behind the legend
     # legend in the empty upper area right of the k = 8 reference line (x anchor in data coords)
-    ax.legend(loc="upper left", bbox_to_anchor=(LEGEND_K, 1.0), bbox_transform=ax.get_xaxis_transform(),
-              frameon=False, fontsize=fs["legend"], handlelength=fs.get("handlelength", 2.2),
+    # Beamer: one-line entries from k = 1 (the box above the curves, k ~ 1-80), on white so the
+    # k = 8 reference line passes behind
+    framed = fs.get("legend_white", False)
+    ax.legend(loc="upper left", bbox_to_anchor=(fs.get("legend_k", LEGEND_K), 1.0),
+              bbox_transform=ax.get_xaxis_transform(),
+              frameon=framed, facecolor="white", edgecolor="none", framealpha=1.0,
+              fontsize=fs["legend"], handlelength=fs.get("handlelength", 2.2),
               borderaxespad=0.2, borderpad=0.2, labelspacing=fs.get("labelspacing", 0.35))
-    ax.set_title("quality at every neighbourhood size", loc="left", fontsize=fs["title"], pad=fs["title_pad"])
+    if fs["title"]:                       # the Beamer version drops the title (the slide has it)
+        ax.set_title("quality at every neighbourhood size", loc="left", fontsize=fs["title"], pad=fs["title_pad"])
 
 
 # the legend must fit the empty box k ~ 10-80, R_NX > ~0.65 (left of k = 8 line ... below the curves)
@@ -164,6 +177,9 @@ SLIDE_FS = dict(title=15, axis=12.5, tick=10.5, legend=9.5, legend_names="label"
                 labelspacing=0.45, ref=10, lw=1.8, title_pad=22)
 REPORT_FS = dict(title=8.5, axis=7, tick=6, legend=5.6, legend_names="short", handlelength=1.6,
                  labelspacing=0.3, ref=5.5, lw=0.9, title_pad=11)
+# real size on a 16:9 Beamer slide (half the text width, 2.9 x 2.4 in), no title
+BEAMER_FS = dict(title=None, axis=9, tick=8, legend=8, legend_names="short", handlelength=1.6,
+                 labelspacing=0.3, ref=8, lw=1.1, title_pad=0, auc_sep=", ", legend_k=1.0, legend_white=True)
 
 
 def main():

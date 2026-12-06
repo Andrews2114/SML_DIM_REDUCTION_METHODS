@@ -187,16 +187,17 @@ def _frame(ax, color="#888888", lw=0.5):
 
 
 def draw_map(ax, Y, sub, tiny, parent, s_pt=6, s_tiny=30, circles=False, lw=0.6,
-             circle_groups=None, circle_pad=None, circle_ls="-", circle_lw=None):
+             circle_groups=None, circle_pad=None, circle_ls="-", circle_lw=None, rasterized=True):
     """Points coloured by subcluster; tiny points on top with a black edge.
 
     circles: draw a circle around each tiny group in ``circle_groups`` (default all),
-    radius = farthest member + ``circle_pad`` (default 2.5 % of the map's span)."""
+    radius = farthest member + ``circle_pad`` (default 2.5 % of the map's span).
+    rasterized: the ordinary points as an image inside the PDF (small files); False = all vector."""
     colors = np.array(SUB_COLORS)
     rest = sub >= 0
     order = np.random.default_rng(0).permutation(np.flatnonzero(rest))   # no colour on top by order
     ax.scatter(Y[order, 0], Y[order, 1], s=s_pt, c=colors[sub[order]], alpha=0.8,
-               linewidths=0, rasterized=True)
+               linewidths=0, rasterized=rasterized)
     if circle_pad is None:
         circle_pad = 0.025 * np.ptp(Y, axis=0).max()
     groups = range(tiny.max() + 1) if circle_groups is None else circle_groups
@@ -406,16 +407,24 @@ def _wrapped_caption(fig, ax, text, fontsize, y=-0.035):
     return t
 
 
-def dilemma_figure(Y_small, Y_large, labels, k_small, k_large, report=False):
+def dilemma_figure(Y_small, Y_large, labels, k_small, k_large, report=False, beamer=False):
+    """report: 6.3 in report figure; beamer: real size on a 16:9 Beamer slide (5.4 x 2.5 in)."""
     parent, sub, tiny = labels
-    if report:
+    margins = dict(left=0.01, right=0.99, top=0.92, bottom=0.14, wspace=0.09)
+    title_pad = 6
+    if beamer:
+        size, s_pt, s_tiny, fs_t, fs_c, fs_l, lw = (5.4, 2.5), 0.9, 6, 9, 8, 8, 0.35
+        ms_pt, ms_tiny, conn_lw = 3, 4, 0.4
+        margins = dict(left=0.005, right=0.995, top=0.91, bottom=0.25, wspace=0.05)
+        title_pad = 3
+    elif report:
         size, s_pt, s_tiny, fs_t, fs_c, fs_l, lw = (6.3, 2.9), 1.5, 9, 8.5, 8, 6.5, 0.4
         ms_pt, ms_tiny, conn_lw = 3, 4, 0.4
     else:
         size, s_pt, s_tiny, fs_t, fs_c, fs_l, lw = (12, 5.4), 6, 30, 17, 11.5, 13, 0.7
         ms_pt, ms_tiny, conn_lw = 6, 8, 0.6
     fig, (ax_s, ax_l) = plt.subplots(1, 2, figsize=size)
-    fig.subplots_adjust(left=0.01, right=0.99, top=0.92, bottom=0.14, wspace=0.09)
+    fig.subplots_adjust(**margins)
 
     draw_map(ax_s, Y_small, sub, tiny, parent, s_pt=s_pt, s_tiny=s_tiny, circles=True, lw=lw)
     placed = draw_large_with_insets(fig, ax_l, Y_large, labels, s_pt, conn_lw=conn_lw)
@@ -426,12 +435,12 @@ def dilemma_figure(Y_small, Y_large, labels, k_small, k_large, report=False):
              "tiny groups kept · A and B mixed, placement set by the initialization"),
             (ax_l, f"large perplexity (K = {k_large})",
              "A and B separated · tiny groups no longer stand apart")]:
-        ax.set_title(title, loc="left", fontsize=fs_t, pad=6)
+        ax.set_title(title, loc="left", fontsize=fs_t, pad=title_pad)
         captions.append(_wrapped_caption(fig, ax, caption, fs_c))
     # legend just below the lowest caption
     r = fig.canvas.get_renderer()
     bottom = min(fig.transFigure.inverted().transform(c.get_window_extent(r))[0, 1] for c in captions)
-    fig.legend(handles=legend_handles(ms_pt, ms_tiny, tiny_face="white", tiny_mew=0.8 if report else 1.0),
+    fig.legend(handles=legend_handles(ms_pt, ms_tiny, tiny_face="white", tiny_mew=0.8 if report or beamer else 1.0),
                loc="upper center", ncol=3, fontsize=fs_l, bbox_to_anchor=(0.5, bottom - 0.01),
                handletextpad=0.3, columnspacing=1.6)
     return fig, placed

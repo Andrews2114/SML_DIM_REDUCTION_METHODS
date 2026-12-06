@@ -62,9 +62,10 @@ def compute_losses(X, maps):
 
 
 # --------------------------------------------------------------------------- #
-def _place_labels(fig, ax, anchors, texts, fs, avoid_xy, step, mults=(1, 2, 3), leader=False):
+def _place_labels(fig, ax, anchors, texts, fs, avoid_xy, step, mults=(1, 2, 3), leader=False, blocked=()):
     """Put each label next to its anchor (data coords) at the first candidate offset whose box
-    stays inside the axes and clears the other labels, the points and the connecting line."""
+    stays inside the axes and clears the other labels, the points, the connecting line and the
+    display-space boxes in ``blocked`` (e.g. a legend)."""
     r = fig.canvas.get_renderer()
     to_px = ax.transData.transform
     ax_box = ax.get_window_extent(r)
@@ -72,7 +73,7 @@ def _place_labels(fig, ax, anchors, texts, fs, avoid_xy, step, mults=(1, 2, 3), 
     line = to_px(np.array(anchors))
     seg = [np.linspace(line[i], line[i + 1], 40) for i in range(len(line) - 1)]
     line_pts = np.vstack(seg) if seg else np.empty((0, 2))
-    placed = []
+    placed = list(blocked)
     base = [(1, 1, "left", "bottom"), (1, -1, "left", "top"), (-1, 1, "right", "bottom"),
             (-1, -1, "right", "top"), (1.6, 0, "left", "center"), (-1.6, 0, "right", "center"),
             (0, 1.4, "center", "bottom"), (0, -1.4, "center", "top")]

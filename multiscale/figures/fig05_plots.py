@@ -35,6 +35,13 @@ REPORT = dict(title=9, axis=8, tick=8, label=8, legend=8, pt=16, rule=(60, 75, 4
               xpad_right=0.27)
 
 
+# real size on a 16:9 Beamer slide (fig05a 5.4 x 2.5 in): no figure title, 8 / 9 pt text
+BEAMER = dict(title=None, axis=9, tick=8, label=8, legend=8, pt=9, rule=(36, 44, 24), lw=0.5, offset=2.5,
+              thumb_title=9, thumb_text=8, thumb_s=0.25, thumb_tiny=2.2, thumb_lw=0.25, wrap_ylabel=True,
+              xpad_right=0.30, thumb_wrap=True, thumb_ms=3, thumb_legend=8, thumb_legend_mew=0.5, title_pad=3,
+              short_legend=True)
+
+
 def mu_tex(label):
     """'$\\mu$ = 1/3' etc.; Latin Modern has no Greek glyphs, so Greek letters go through mathtext."""
     return r"$\mu$ = " + (r"$\infty$" if label == "∞" else label)
@@ -47,7 +54,9 @@ def _mu_text(p):
 # --------------------------------------------------------------------------- #
 # path panel
 # --------------------------------------------------------------------------- #
-def draw_path(fig, ax, data, fs, alternatives=None, legend=True):
+def draw_path(fig, ax, data, fs, alternatives=None, legend=True, minimal=False):
+    """minimal: only the curve and the three rule markers (no grid points, no win key); mu labelled at the
+    two ends only."""
     path, rules = data["path"], data["rules"]
     x = np.array([p["C_s_mean"] for p in path])
     y = np.array([p["C_l_mean"] for p in path])
@@ -57,12 +66,15 @@ def draw_path(fig, ax, data, fs, alternatives=None, legend=True):
     aa = np.linspace(0, 1, 801)
     curve = np.column_stack([f_s(aa), f_l(aa)])
     ax.plot(curve[:, 0], curve[:, 1], color="#6b6b6b", lw=fs["lw"], zorder=2)
-    ax.scatter(x[win], y[win], s=fs["pt"], color="black", lw=0, zorder=4)
-    ax.scatter(x[~win], y[~win], s=fs["pt"], facecolor="white", edgecolor="black", lw=fs["lw"], zorder=4)
+    if not minimal:
+        ax.scatter(x[win], y[win], s=fs["pt"], color="black", lw=0, zorder=4)
+        ax.scatter(x[~win], y[~win], s=fs["pt"], facecolor="white", edgecolor="black", lw=fs["lw"], zorder=4)
     alphas = [p["alpha"] for p in path]
     cont = {r["rule"]: r for r in data.get("continuous", {}).get("rules", [])}
     rule_at, rule_labels = [], []                  # (position, marker area) for label avoidance; legend text
     for (name, (marker, lab)), size in zip(RULE_MARKER.items(), fs["rule"]):
+        if fs.get("short_legend"):                 # Beamer: "balanced", "chord" (+ alpha*)
+            lab = lab.replace(" rule", "")
         r = next(r for r in rules if r["rule"] == name)
         i = alphas.index(r["alpha"])
         c = cont.get(name)
@@ -92,12 +104,15 @@ def draw_path(fig, ax, data, fs, alternatives=None, legend=True):
     ax.set_xlabel(XLABEL, fontsize=fs["axis"])
     ax.set_ylabel(YLABEL.replace(" with ", " with\n") if fs.get("wrap_ylabel") else YLABEL, fontsize=fs["axis"])
     ax.tick_params(labelsize=fs["tick"])
-    ax.set_title("the regularization path", loc="left", fontsize=fs["title"], pad=6)
+    if fs["title"]:
+        ax.set_title("the regularization path", loc="left", fontsize=fs["title"], pad=6)
 
     if legend:
-        handles = [Line2D([], [], ls="", marker="o", color="black", ms=np.sqrt(fs["pt"]), label="wins (at least 4/5 seeds)"),
+        handles = [Line2D([], [], ls="", marker="o", color="black", ms=np.sqrt(fs["pt"]), label="wins (at least 4/5)" if fs.get("short_legend") else "wins (at least 4/5 seeds)"),
                    Line2D([], [], ls="", marker="o", mfc="white", mec="black", ms=np.sqrt(fs["pt"]),
                           mew=fs["lw"], label="does not win")]
+        if minimal:
+            handles = []
         handles += [Line2D([], [], ls="", marker=m, mfc="none", mec="#333333", ms=np.sqrt(s) * 0.8,
                            mew=fs["lw"] * 1.1, label=lab)
                     for (m, _), lab, s in zip(RULE_MARKER.values(), rule_labels, fs["rule"])]
@@ -113,8 +128,9 @@ def draw_path(fig, ax, data, fs, alternatives=None, legend=True):
 
     fig.canvas.draw()
     # direct labels: mu = 0, 1/3, 1, 3, inf on the path (+ the alternatives, if drawn)
-    anchors = [(x[i], y[i]) for i, a in enumerate(alphas) if a in LABELLED_ALPHAS]
-    texts = [_mu_text(path[i]) for i, a in enumerate(alphas) if a in LABELLED_ALPHAS]
+    labelled = {0.0, 1.0} if minimal else LABELLED_ALPHAS
+    anchors = [(x[i], y[i]) for i, a in enumerate(alphas) if a in labelled]
+    texts = [_mu_text(path[i]) for i, a in enumerate(alphas) if a in labelled]
     avoid = np.vstack([np.column_stack([pts_x, pts_y]), curve[::8]])   # points and the path curve
     # the rule markers are larger than the points: keep labels off their outlines too
     px_per_pt = fig.dpi / 72
@@ -125,7 +141,10 @@ def draw_path(fig, ax, data, fs, alternatives=None, legend=True):
         disp = c + rad * np.column_stack([np.cos(ring), np.sin(ring)])
         avoid = np.vstack([avoid, ax.transData.inverted().transform(disp)])
     # nearest free spot first; labels pushed farther than 1 step get a thin leader line
-    _place_labels(fig, ax, anchors, texts, fs, avoid, fs["offset"], mults=(1, 2, 3, 4, 5, 6), leader=True)
+    leg = ax.get_legend()
+    blocked = [leg.get_window_extent(fig.canvas.get_renderer())] if leg is not None else []
+    _place_labels(fig, ax, anchors, texts, fs, avoid, fs["offset"], mults=(1, 2, 3, 4, 5, 6), leader=True,
+                  blocked=blocked)
     _check_legend_clear(fig, ax)
 
 
@@ -148,7 +167,7 @@ def _check_legend_clear(fig, ax):
 # --------------------------------------------------------------------------- #
 # thumbnails
 # --------------------------------------------------------------------------- #
-def draw_thumbnails(fig, cells, maps, data, labels, fs):
+def draw_thumbnails(fig, cells, maps, data, labels, fs, captions=True):
     parent, sub, tiny = labels
     by_alpha = {p["alpha"]: p for p in data["path"]}
     for cell, a in zip(cells[:5], THUMB_ALPHAS):
@@ -157,33 +176,45 @@ def draw_thumbnails(fig, cells, maps, data, labels, fs):
         draw_map(ax, Y, sub, tiny, parent, s_pt=fs["thumb_s"], s_tiny=fs["thumb_tiny"], circles=True,
                  lw=fs["thumb_lw"])
         m = by_alpha[a]["per_seed"]["0"]
-        ax.set_title(mu_tex(by_alpha[a]["mu_label"]), loc="left", fontsize=fs["thumb_title"], pad=3)
-        sep = "\n" if fs is REPORT else " · "
+        ax.set_title(mu_tex(by_alpha[a]["mu_label"]), loc="left", fontsize=fs["thumb_title"],
+                     pad=fs.get("title_pad", 3))
+        if not captions:
+            continue
+        sep = "\n" if fs is REPORT or fs.get("thumb_wrap") else " · "
         ax.text(0.0, -0.03, f"gap {m['gap_ratio_mean']:.2f}{sep}mixing {round(6 * m['subcluster_mixing'])}/6",
                 transform=ax.transAxes, ha="left", va="top", fontsize=fs["thumb_text"], color=MUTED,
                 linespacing=1.05)
     ax = fig.add_subplot(cells[5])
     ax.axis("off")
-    ms = 5 if fs is SLIDE else 3.5
-    ax.legend(handles=legend_handles(ms, ms + 1.5, tiny_face="white"), loc="center left", frameon=False,
-              fontsize=fs["thumb_text"] + (0 if fs is REPORT else 1), handletextpad=0.3, labelspacing=0.5)
+    ms = fs.get("thumb_ms", 5 if fs is SLIDE else 3.5)
+    ax.legend(handles=legend_handles(ms, ms + 1.5, tiny_face="white", tiny_mew=fs.get("thumb_legend_mew", 0.6)),
+              loc="center left", frameon=False,
+              fontsize=fs.get("thumb_legend", fs["thumb_text"] + (0 if fs is REPORT else 1)),
+              handletextpad=0.3, labelspacing=0.5,
+              **(dict(handlelength=0.8, borderaxespad=0.0, borderpad=0.1) if fs.get("short_legend") else {}))
 
 
-def path_figure(data, maps, labels, report=False):
-    fs = REPORT if report else SLIDE
-    size = (6.3, 2.8) if report else (12, 5.4)
+def path_figure(data, maps, labels, report=False, beamer=False, minimal=True):
+    """minimal (default): no gap / mixing captions under the maps; the path shows only the curve and the
+    balanced, chord and L-curve corner markers."""
+    fs = BEAMER if beamer else REPORT if report else SLIDE
+    size = (5.4, 2.5) if beamer else (6.3, 2.8) if report else (12, 5.4)
     fig = plt.figure(figsize=size)
-    if report:
+    if beamer:
+        gs = GridSpec(1, 2, figure=fig, width_ratios=[1.0, 1.02], left=0.115, right=0.995, top=0.93,
+                      bottom=0.165, wspace=0.09)
+        inner = GridSpecFromSubplotSpec(2, 3, subplot_spec=gs[1], wspace=0.10, hspace=0.35 if minimal else 0.75)
+    elif report:
         gs = GridSpec(1, 2, figure=fig, width_ratios=[1.0, 0.95], left=0.105, right=0.995, top=0.91,
                       bottom=0.17, wspace=0.12)
-        inner = GridSpecFromSubplotSpec(2, 3, subplot_spec=gs[1], wspace=0.10, hspace=0.62)
+        inner = GridSpecFromSubplotSpec(2, 3, subplot_spec=gs[1], wspace=0.10, hspace=0.30 if minimal else 0.62)
     else:
         gs = GridSpec(1, 2, figure=fig, width_ratios=[1.0, 1.0], left=0.065, right=0.995, top=0.92,
                       bottom=0.11, wspace=0.10)
-        inner = GridSpecFromSubplotSpec(2, 3, subplot_spec=gs[1], wspace=0.08, hspace=0.32)
+        inner = GridSpecFromSubplotSpec(2, 3, subplot_spec=gs[1], wspace=0.08, hspace=0.20 if minimal else 0.32)
     ax = fig.add_subplot(gs[0])
-    draw_thumbnails(fig, [inner[i // 3, i % 3] for i in range(6)], maps, data, labels, fs)
-    draw_path(fig, ax, data, fs)
+    draw_thumbnails(fig, [inner[i // 3, i % 3] for i in range(6)], maps, data, labels, fs, captions=not minimal)
+    draw_path(fig, ax, data, fs, minimal=minimal)
     return fig
 
 
@@ -197,11 +228,12 @@ def make_path_figures(data, maps, labels):
 # --------------------------------------------------------------------------- #
 # alternatives
 # --------------------------------------------------------------------------- #
-def _counts(m):
-    return f"tiny groups kept: {m['n_tiny_groups_kept']}/5 · A/B separated: {m['n_AB_separated']}/5"
+def _counts(m, short=False):
+    tiny = "tiny kept" if short else "tiny groups kept"      # short: Beamer panels are 1.1 in wide
+    return f"{tiny}: {m['n_tiny_groups_kept']}/5 · A/B separated: {m['n_AB_separated']}/5"
 
 
-def alternatives_figure(alt, alt_maps, path, path_maps, labels, title, report=False):
+def alternatives_figure(alt, alt_maps, path, path_maps, labels, title, report=False, beamer=False):
     parent, sub, tiny = labels
     g = alt["shown_gamma"]
     fams = alt["families"]
@@ -221,7 +253,12 @@ def alternatives_figure(alt, alt_maps, path, path_maps, labels, title, report=Fa
               (r"multiscale,|$\mu$ = 1", path_maps[0.5][0], by_alpha[0.5])]
     # titles: "|" marks the allowed line breaks; each title is filled greedily into its panel width
     # (+ half the gap to the next panel). Slide titles at 10.5 pt: the warm-start title then fits one line.
-    if report:
+    if beamer:                           # real size on a 16:9 Beamer slide; the slide has the title
+        fig, axes = plt.subplots(1, 5, figsize=(5.6, 2.0))
+        fig.subplots_adjust(left=0.003, right=0.997, top=0.665, bottom=0.265, wspace=0.07)
+        fs_title, fs_text, fs_sup, s_pt, s_tiny, lw = 9, 8, None, 0.3, 2.2, 0.25
+        title = None
+    elif report:
         fig, axes = plt.subplots(1, 5, figsize=(6.3, 1.9))
         fig.subplots_adjust(left=0.005, right=0.995, top=0.66, bottom=0.25, wspace=0.08)
         fs_title, fs_text, fs_sup, s_pt, s_tiny, lw = 8, 8, 9, 0.5, 3.5, 0.3
@@ -233,13 +270,15 @@ def alternatives_figure(alt, alt_maps, path, path_maps, labels, title, report=Fa
     for ax, (ttl, Y, m) in zip(axes, panels):
         draw_map(ax, Y, sub, tiny, parent, s_pt=s_pt, s_tiny=s_tiny, circles=True, lw=lw)
         _fill_title(ax, ttl.split("|"), fs_title, r, slack=1 + 0.5 * fig.subplotpars.wspace)
-        c = ax.text(0.0, -0.03, _counts(m), transform=ax.transAxes, ha="left", va="top", fontsize=fs_text,
+        c = ax.text(0.0, -0.03, _counts(m, short=beamer), transform=ax.transAxes, ha="left", va="top", fontsize=fs_text,
                     color=MUTED, linespacing=1.05)
         _wrap_to(fig, ax, c, r, sep=" · ", keep_sep=False)   # two lines, no dangling dot
-    fig.suptitle(title, x=0.005, ha="left", fontsize=fs_sup, y=0.985)
-    ms = 3.5 if report else 5
-    fig.legend(handles=legend_handles(ms, ms + 1.5, tiny_face="white"), loc="lower center", ncol=3,
-               fontsize=fs_text, frameon=False, bbox_to_anchor=(0.5, -0.01 if report else 0.0),
+    if title:
+        fig.suptitle(title, x=0.005, ha="left", fontsize=fs_sup, y=0.985)
+    ms = 3 if beamer else 3.5 if report else 5
+    fig.legend(handles=legend_handles(ms, ms + 1.5, tiny_face="white", tiny_mew=0.5 if beamer else 0.6),
+               loc="lower center", ncol=3,
+               fontsize=fs_text, frameon=False, bbox_to_anchor=(0.5, -0.01 if report or beamer else 0.0),
                handletextpad=0.3, columnspacing=1.4)
     return fig
 

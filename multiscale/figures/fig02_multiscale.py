@@ -192,6 +192,12 @@ def draw_sketch(fig, ax, S, fs):
     scale = min(1.0, min(0.76 * w / t.get_window_extent(r).width for t, w in labels))
     for t, _ in labels:
         t.set_fontsize(fs["band"] * scale)
+    # small figures: never below band_min; a label still wider than its band then turns vertical
+    if fs.get("band_min") and fs["band"] * scale < fs["band_min"]:
+        for t, band_px in labels:
+            t.set_fontsize(fs["band_min"])
+            if t.get_window_extent(r).width > 0.96 * band_px:
+                raise RuntimeError(f"band label {t.get_text()!r} wider than its band at {fs['band_min']} pt")
 
     lines = [("ps", "small scale $P_s$", "#4a4a4a", (0, (4, 2.2)), fs["lw"]),
              ("pl", r"large scale $P_\ell$", "#a3a3a3", (0, (1, 1.6)), fs["lw"] * 1.25),
@@ -201,8 +207,10 @@ def draw_sketch(fig, ax, S, fs):
         ax.plot(ranks, y, color=color, ls=ls, lw=lw, zorder=3, label=label,
                 solid_capstyle="round", dash_capstyle="round")
     # one compact legend in the empty lower-left corner (own-tiny-group band, below 1e-4)
-    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 0.0), frameon=False, fontsize=fs["line"],
-              handlelength=2.6, handletextpad=0.5, labelspacing=0.3, borderaxespad=0.4)
+    leg = ax.legend(loc="lower left", bbox_to_anchor=(0.0, 0.0), frameon=False, fontsize=fs["line"],
+                    handlelength=2.6, handletextpad=0.5, labelspacing=0.3, borderaxespad=0.4)
+    if fs.get("band_min"):
+        _drop_band_labels(fig, ax, [t for t, _ in labels], leg)
 
     ax.set_xlabel("neighbours of one point, nearest first", fontsize=fs["axis"])
     ax.set_ylabel("weight", fontsize=fs["axis"])
@@ -210,6 +218,27 @@ def draw_sketch(fig, ax, S, fs):
     ax.tick_params(which="minor", length=1.5)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
+
+
+def _drop_band_labels(fig, ax, texts, legend, step=0.01):
+    """Small figures: move each band label down from the top until it clears the curves and the
+    legend (the curves fill the top of the narrow panel)."""
+    r = fig.canvas.get_renderer()
+    pts = np.vstack([ln.get_transform().transform(np.column_stack(ln.get_data()))
+                     for ln in ax.get_lines()])
+    pts = pts[np.isfinite(pts).all(1)]
+    leg_bb = legend.get_window_extent(r)
+    ax_bb = ax.get_window_extent(r)
+    for t in texts:
+        t.set_va("top")
+        for y in np.arange(0.99, 0.0, -step):
+            t.set_y(y)
+            bb = t.get_window_extent(r).expanded(1.0, 1.1)
+            hit = np.any((pts[:, 0] > bb.x0) & (pts[:, 0] < bb.x1) & (pts[:, 1] > bb.y0) & (pts[:, 1] < bb.y1))
+            if not hit and not bb.overlaps(leg_bb) and bb.y0 >= ax_bb.y0:
+                break
+        else:
+            raise RuntimeError(f"no free spot for band label {t.get_text()!r}")
 
 
 def _caption(fig, ax, text, fontsize, y_fig):
@@ -234,9 +263,18 @@ def _caption(fig, ax, text, fontsize, y_fig):
     return t
 
 
-def multiscale_figure(S, Y, labels, report=False):
+def multiscale_figure(S, Y, labels, report=False, beamer=False):
+    """report: 6.3 in report figure; beamer: real size on a 16:9 Beamer slide (5.4 x 2.5 in)."""
     parent, sub, tiny = labels
-    if report:
+    title_pad = 6
+    if beamer:
+        size = (5.4, 2.5)
+        fs = dict(title=9, cap=8, band=8, band_min=7.5, line=8, axis=9, tick=8, legend=8, lw=1.0)
+        s_pt, s_tiny, lw_map, ms_pt, ms_tiny = 0.9, 6, 0.35, 3, 4
+        margins = dict(left=0.095, right=0.995, top=0.86, bottom=0.30, wspace=0.08)
+        ratios = [0.57, 0.43]          # wide sketch: the narrow log bands need ~28 pt for their labels
+        title_pad = 3
+    elif report:
         size = (6.3, 2.6)
         fs = dict(title=8.5, cap=8, band=5.5, line=6.5, axis=7, tick=6, legend=6.5, lw=0.9)
         s_pt, s_tiny, lw_map, ms_pt, ms_tiny = 1.5, 9, 0.4, 3, 4
@@ -254,9 +292,11 @@ def multiscale_figure(S, Y, labels, report=False):
 
     draw_sketch(fig, ax_s, S, fs)
     draw_map(ax_m, Y, sub, tiny, parent, s_pt=s_pt, s_tiny=s_tiny, circles=True, lw=lw_map)
-    ax_s.set_title("one point's neighbours", loc="left", fontsize=fs["title"], pad=6)
-    ax_m.set_title(rf"multiscale  ($K_s$ = {K_S}, $K_\ell$ = {K_L}, $\alpha$ = {FRACTION[SHOWN_ALPHA]})",
-                   loc="left", fontsize=fs["title"], pad=6)
+    ax_s.set_title("one point's neighbours", loc="left", fontsize=fs["title"], pad=title_pad)
+    tm = ax_m.set_title(rf"multiscale  ($K_s$ = {K_S}, $K_\ell$ = {K_L}, $\alpha$ = {FRACTION[SHOWN_ALPHA]})",
+                        loc="left", fontsize=fs["title"], pad=title_pad)
+    if beamer and tm.get_window_extent(fig.canvas.get_renderer()).width > ax_m.get_window_extent().width:
+        tm.set_text(tm.get_text().replace("  (", "\n("))
 
     # the map extends down to the bottom of the sketch's x label; captions on one baseline below
     r = fig.canvas.get_renderer()
@@ -268,11 +308,45 @@ def multiscale_figure(S, Y, labels, report=False):
     caps = [_caption(fig, ax_s, r"$P_s$: own tiny group · $P_\ell$: all of group A · mixture: both",
                      fs["cap"], y_cap),
             _caption(fig, ax_m, "tiny groups kept · A and B separated", fs["cap"], y_cap)]
+    if beamer:
+        # the map's legend is wider than the map at slide size: one column in the empty gap between
+        # group A and group B (checked to cover no point)
+        leg = ax_m.legend(handles=legend_handles(ms_pt, ms_tiny, tiny_face="white", tiny_mew=0.8),
+                          loc="center right", fontsize=fs["legend"], frameon=False, handletextpad=0.3,
+                          labelspacing=0.35, borderaxespad=0.2)
+        fig.canvas.draw()
+        lb = leg.get_window_extent(r)
+        P = ax_m.transData.transform(Y)
+        if np.any((P[:, 0] > lb.x0) & (P[:, 0] < lb.x1) & (P[:, 1] > lb.y0) & (P[:, 1] < lb.y1)):
+            raise RuntimeError("fig02 slide: the map legend covers points")
+        return fig
     bottom = inv.transform(caps[1].get_window_extent(r))[0, 1]      # legend belongs to the map
     pos = ax_m.get_position()
-    fig.legend(handles=legend_handles(ms_pt, ms_tiny, tiny_face="white", tiny_mew=0.8 if report else 1.0),
+    fig.legend(handles=legend_handles(ms_pt, ms_tiny, tiny_face="white", tiny_mew=0.8 if report or beamer else 1.0),
                loc="upper center", ncol=3, fontsize=fs["legend"], bbox_to_anchor=((pos.x0 + pos.x1) / 2, bottom - 0.01),
-               handletextpad=0.3, columnspacing=1.6)
+               handletextpad=0.3, columnspacing=1.0 if beamer else 1.6)
+    return fig
+
+
+def map_slide_figure(Y, labels, size=(2.9, 2.4)):
+    """The multiscale map alone, all vector (no rasterized points), for the right half of a 16:9
+    Beamer slide: panel title 9 pt, caption and legend 8 pt; legend in the empty gap between
+    group A and group B (checked to cover no point)."""
+    parent, sub, tiny = labels
+    fig, ax = plt.subplots(figsize=size)
+    fig.subplots_adjust(left=0.005, right=0.995, top=0.90, bottom=0.11)
+    draw_map(ax, Y, sub, tiny, parent, s_pt=1.3, s_tiny=7, circles=True, lw=0.35, rasterized=False)
+    ax.set_title(rf"multiscale  ($K_s$ = {K_S}, $K_\ell$ = {K_L}, $\alpha$ = {FRACTION[SHOWN_ALPHA]})",
+                 loc="left", fontsize=9, pad=3)
+    ax.text(0.0, -0.025, "tiny groups kept · A and B separated", transform=ax.transAxes, ha="left", va="top",
+            fontsize=8, color=MUTED)
+    leg = ax.legend(handles=legend_handles(3, 4, tiny_face="white", tiny_mew=0.8), loc="center right",
+                    fontsize=8, frameon=False, handletextpad=0.3, labelspacing=0.35, borderaxespad=0.3)
+    fig.canvas.draw()
+    lb = leg.get_window_extent(fig.canvas.get_renderer())
+    P = ax.transData.transform(Y)
+    if np.any((P[:, 0] > lb.x0) & (P[:, 0] < lb.x1) & (P[:, 1] > lb.y0) & (P[:, 1] < lb.y1)):
+        raise RuntimeError("map slide: the legend covers points")
     return fig
 
 
