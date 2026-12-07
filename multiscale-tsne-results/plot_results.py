@@ -75,7 +75,7 @@ def tradeoff_figure(summ, best, out):
         ax.scatter(m.G, m.L, s=16, color=ORANGE, alpha=0.45, lw=0, label="multiscale configurations", zorder=2)
         ax.plot(s.G, s.L, "-o", color=BLUE, ms=4, lw=1.5, label="single perplexities", zorder=3)
         for _, r in s.iterrows():
-            ax.annotate("%d" % r.K, (r.G, r.L), xytext=(3, 3), textcoords="offset points", fontsize=7, color=BLUE)
+            ax.annotate("%d" % r.K, (r.G, r.L), xytext=(3, 3), textcoords="offset points", fontsize=7, color=INK_)
         for kind, c in (("single", BLUE), ("multiscale", ORANGE)):
             b = best[d][kind]
             ax.scatter(b["G"], b["L"], s=90, facecolor="none", edgecolor=c, lw=1.6, zorder=4)

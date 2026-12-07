@@ -4,7 +4,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 BLUE, ORANGE, GREY = "#2F4B9A", "#D2722E", "#8A8A8A"
-INK, MUTED = "#2B2B2B", "#6E6E6E"
+INK, MUTED = "#111111", "#222222"     # all text dark
 SLIDE_BG = "#F3F2EE"           # background of the slides; figures are saved transparent
 
 NAMES = {
@@ -25,7 +25,7 @@ def setup():
         "axes.unicode_minus": False,
         "font.size": 11,
         "text.color": INK, "axes.labelcolor": INK,
-        "xtick.color": MUTED, "ytick.color": MUTED,
+        "xtick.color": INK, "ytick.color": INK,
         "axes.edgecolor": "#BBBBBB", "axes.linewidth": 0.8,
         "axes.spines.top": False, "axes.spines.right": False,
         "axes.grid": True, "axes.grid.axis": "y", "grid.color": "#DDDDDD", "grid.linewidth": 0.6,
@@ -35,7 +35,7 @@ def setup():
     })
 
 
-def save(fig, path_no_ext):
+def save(fig, path_no_ext, tight=True):
     for ext in ("pdf", "png"):
-        fig.savefig(path_no_ext + "." + ext)
+        fig.savefig(path_no_ext + "." + ext, **({} if tight else {"bbox_inches": fig.bbox_inches}))
     print("saved", path_no_ext + ".{pdf,png}")

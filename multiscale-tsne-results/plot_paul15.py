@@ -12,7 +12,13 @@ Writes, in --fig (each as .pdf and .png):
   paul15_side_by_side_pseudotime both maps coloured by DPT pseudotime (alternative)
 and results/paul15_embeddings.npz (Y_single, Y_multiscale, labels, configs, scores).
 
+By default (--select nondominated) the multiscale map is, among the configurations that no single K
+beats on both L and G (frontier_gain > 0, see scripts/tune.py), the one with the best min(L', G').
+--select score ignores the frontier condition, --select frontier takes the largest frontier_gain, and
+--multiscale "Ks=5,Kl=300,a=0.75" forces one configuration of the grid.
+
 Usage: python scripts/plot_paul15.py [--res results] [--fig figures] [--seed N] [--no-labels]
+                                     [--select nondominated|score|frontier] [--multiscale CONFIG]
 """
 import argparse, json, os, sys
 import numpy as np
@@ -100,15 +106,33 @@ def main():
     ap.add_argument("--fig", default="figures")
     ap.add_argument("--seed", type=int, help="use this seed for both maps instead of the representative ones")
     ap.add_argument("--no-labels", action="store_true", help="no cell-type names on the maps")
+    ap.add_argument("--select", choices=["nondominated", "score", "frontier"], default="nondominated")
+    ap.add_argument("--multiscale", help='a configuration name from the grid, e.g. "Ks=5,Kl=300,a=0.75"')
+    ap.add_argument("--from-npz", action="store_true",
+                    help="redraw from results/paul15_embeddings.npz (no t-SNE run; restyling only)")
     a = ap.parse_args()
     os.makedirs(a.fig, exist_ok=True)
     style.setup()
     best = json.load(open(os.path.join(a.res, "best_configs.json")))[NAME]
+    allsum = pd.read_csv(os.path.join(a.res, "tuning_summary.csv"))
+    allsum = allsum[allsum.dataset == NAME]
+    summ = allsum[allsum.kind == "multiscale"]
+    z = np.load(os.path.join(a.res, "paul15_embeddings.npz")) if a.from_npz else None
+    if z is not None:
+        r = summ[summ.config == str(z["config_multiscale"])].iloc[0]
+    elif a.multiscale:
+        r = summ[summ.config == a.multiscale].iloc[0]
+    elif a.select == "frontier":
+        r = summ.sort_values("frontier_gain", ascending=False).iloc[0]
+    else:
+        cand = summ[summ.frontier_gain > 0] if a.select == "nondominated" and (summ.frontier_gain > 0).any() else summ
+        r = cand.sort_values("score", ascending=False).iloc[0]
+    best["multiscale"] = dict(config=r.config, K_s=r.K_s, K_l=r.K_l, alpha=r.alpha)
     runs = pd.read_csv(os.path.join(a.res, "tuning_runs.csv"))
     X, meta = load(NAME)
 
     Y, sc_, seeds = {}, {}, {}
-    for kind in ("single", "multiscale"):
+    for kind in (() if z is not None else ("single", "multiscale")):
         b = best[kind]
         if kind == "single":
             P = joint_affinities(X, b["K"])
@@ -119,26 +143,40 @@ def main():
         sc_[kind] = score(NAME, Y[kind], X, meta)
         print("%-10s %-22s seed %d  L=%.3f G=%.3f" % (kind, b["config"], seeds[kind], *sc_[kind]))
 
-    # align the multiscale map to the single-scale one (rotation/reflection + uniform scale)
-    A = Y["single"] - Y["single"].mean(0); B = Y["multiscale"] - Y["multiscale"].mean(0)
-    R, _ = orthogonal_procrustes(B, A)
-    Y["multiscale"] = B @ R * (np.linalg.norm(A) / np.linalg.norm(B))
-    Y["single"] = A
+    if z is not None:                        # saved maps are already aligned
+        Y = {"single": z["Y_single"], "multiscale": z["Y_multiscale"]}
+        seeds = {"single": int(z["seed_single"]), "multiscale": int(z["seed_multiscale"])}
+        sc_ = {"single": tuple(z["LG_single"]), "multiscale": tuple(z["LG_multiscale"])}
+    else:
+        # align the multiscale map to the single-scale one (rotation/reflection + uniform scale)
+        A = Y["single"] - Y["single"].mean(0); B = Y["multiscale"] - Y["multiscale"].mean(0)
+        R, _ = orthogonal_procrustes(B, A)
+        Y["multiscale"] = B @ R * (np.linalg.norm(A) / np.linalg.norm(B))
+        Y["single"] = A
 
-    sub = {k: "$L = %.2f$  (local: pseudotime order)    $G = %.2f$  (global: cluster layout)" % sc_[k]
-           for k in Y}
+    # captions give the mean over all seeds (as in the tables); the map itself is one representative seed
+    n_seeds = runs[runs.dataset == NAME].seed.nunique()
+    mean = {k: tuple(allsum.loc[allsum.config == best[k]["config"], ["L", "G"]].iloc[0]) for k in Y}
+    sub = {k: "$L = %.3f$  (local: pseudotime order)    $G = %.3f$  (global: cluster layout)    mean of %d seeds"
+              % (mean[k] + (n_seeds,)) for k in Y}
     heads = {k: title(k, best[k]) for k in Y}
     lab = not a.no_labels
 
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5.6))
+    # Fixed page size (855 x 396 pt) and fixed legend position, so that LaTeX trims such as
+    # \includegraphics[trim=214 8 205 356, clip]{paul15_side_by_side.pdf} (legend only) keep working.
+    W, H = 855.0, 396.0
+    fig = plt.figure(figsize=(W / 72, H / 72))
+    axes = [fig.add_axes([x / W, 52 / H, 410 / W, (H - 52 - 40) / H]) for x in (10, 435)]
     for ax, k in zip(axes, ("single", "multiscale")):
         draw(ax, Y[k], meta, heads[k], sub[k], lab)
-    fig.tight_layout(rect=(0, 0.07, 1, 1)); legend(fig, axes, 5)
-    style.save(fig, os.path.join(a.fig, "paul15_side_by_side")); plt.close(fig)
+    h = [Line2D([], [], marker="o", ls="", color=c, ms=6) for _, c in LEGEND]
+    fig.legend(h, [t for t, _ in LEGEND], loc="lower center", ncol=5, bbox_to_anchor=(0.505, 6 / H),
+               fontsize=9, handletextpad=0.2, columnspacing=1.2, borderpad=0.2)
+    style.save(fig, os.path.join(a.fig, "paul15_side_by_side"), tight=False); plt.close(fig)
 
     for k in ("single", "multiscale"):
         fig, ax = plt.subplots(figsize=(6.4, 5.2))
-        draw(ax, Y[k], meta, heads[k], "$L = %.2f$ (local)    $G = %.2f$ (global)" % sc_[k], lab)
+        draw(ax, Y[k], meta, heads[k], "$L = %.3f$ (local)    $G = %.3f$ (global)    mean of %d seeds" % (mean[k] + (n_seeds,)), lab)
         fig.tight_layout(rect=(0, 0.12, 1, 1)); legend(fig, ax, 3)
         style.save(fig, os.path.join(a.fig, "paul15_" + k)); plt.close(fig)
 
